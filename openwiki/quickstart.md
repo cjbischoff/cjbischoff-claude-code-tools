@@ -2,15 +2,17 @@
 type: quickstart
 title: cjbischoff-claude-code-tools Wiki Quickstart
 description: Entry point to the wiki for the cjbischoff-claude-code-tools Claude Code plugin marketplace, with a map of every section and a task-routing table from engineering intent to owning pages, source, tests, and validation.
-tags: [quickstart, navigation, marketplace, sec-overlay]
+tags: [quickstart, navigation, marketplace, sec-overlay, plainspoken, readme-keeper]
 ---
 
 # cjbischoff-claude-code-tools wiki
 
 This repository is a **Claude Code plugin marketplace** — a distribution and governance system,
 not an application server. It has no HTTP API, no database, and no production runtime. It ships
-one plugin, [`sec-overlay`](plugins/sec-overlay/overview.md), an agentic security-audit harness,
-from `plugins/sec-overlay/`. Read this page first; it links to everything else.
+three plugins from `plugins/`: [`sec-overlay`](plugins/sec-overlay/overview.md) (an agentic
+security-audit harness), [`plainspoken`](plugins/plainspoken.md) (a writing/editing skill), and
+[`readme-keeper`](plugins/readme-keeper.md) (a README generation/maintenance skill). Read this
+page first; it links to everything else.
 
 ## Map
 
@@ -26,11 +28,10 @@ from `plugins/sec-overlay/`. Read this page first; it links to everything else.
     the prek doc-update-guard, the GitHub ruleset, and a legacy skill-local hook.
   - [Code review](governance/code-review.md) — CodeRabbit's comment-only role and warning-mode
     pre-merge checks.
-- **[plugins/sec-overlay/](plugins/sec-overlay/overview.md)** — the one distributed plugin, in
-  depth.
+- **[plugins/sec-overlay/](plugins/sec-overlay/overview.md)** — the flagship plugin, in depth.
   - [Overview](plugins/sec-overlay/overview.md) — the four principles, three-folder
     architecture, and the four cross-cutting invariants.
-  - [Pipeline](plugins/sec-overlay/pipeline.md) — the full phase order, the phase-adversary
+  - [Pipeline](plugins/sec-overlay/pipeline.md) — the full 28-phase order, the phase-adversary
     gate, tuning knobs, and multi-pass campaigns.
   - [Agents](plugins/sec-overlay/agents.md) — every LLM prompt, producer vs. adversary, and the
     investigate gate ladder.
@@ -38,40 +39,52 @@ from `plugins/sec-overlay/`. Read this page first; it links to everything else.
     gate, and the module map.
   - [References](plugins/sec-overlay/references.md) — the rule book: prompt constants, schemas,
     crypto policy.
-  - [Running an audit](plugins/sec-overlay/running-an-audit.md) — the smoke scan vs. the full
-    agentic audit, preflight, and env-only test failures.
+  - [Running an audit](plugins/sec-overlay/running-an-audit.md) — the smoke scan, the full
+    agentic audit, the diff-scoped `review` pipeline, preflight, and env-only test failures.
   - [Developing the skill](plugins/sec-overlay/developing-the-skill.md) — tests, linting, the
     bench harness.
   - [Cross-repo correlation](plugins/sec-overlay/cross-repo-correlation.md) — the optional
     multi-repo capability.
+- **[plugins/plainspoken](plugins/plainspoken.md)** — a writing/editing skill: six modes
+  (interview, rewrite, review, deep, brief, lint), four read-only lens agents, a stdlib
+  diagnostic script.
+- **[plugins/readme-keeper](plugins/readme-keeper.md)** — a README generation/maintenance
+  skill: create/update/check/review modes, marker-delimited regenerated regions, a stdlib
+  drift checker.
 - **[operations/](operations/security-automation.md)** — repository-level security automation
   and how this repo runs its own tooling.
   - [Security automation](operations/security-automation.md) — dependency review, Dependabot,
-    CodeQL default setup, secret scanning, SHA pinning, least-privilege tokens.
+    CodeQL default setup, secret scanning, SHA pinning, least-privilege tokens, and the
+    per-plugin CI test workflows.
   - [Cursor CodeGuard rules](operations/cursor-codeguard-rules.md) — the `.cursor/rules/`
-    families.
+    always-on secure-coding rule.
   - [OpenWiki refresh](operations/openwiki-refresh.md) — how this wiki itself gets regenerated.
 
 ## Task-routing table
 
 | I want to... | Read | Source entrypoints / symbols | Focused tests | Minimal validation |
 |---|---|---|---|---|
-| Install this marketplace and the plugin | [Marketplace overview](marketplace/overview.md) | `.claude-plugin/marketplace.json`, `plugins/sec-overlay/.claude-plugin/plugin.json` | — | `claude plugin validate .` |
-| Add a second plugin | [Marketplace overview](marketplace/overview.md), [Validation and versioning](marketplace/validation-and-versioning.md) | new `plugins/<name>/.claude-plugin/plugin.json` + a `marketplace.json` entry | — | `claude plugin validate .` |
-| Bump a plugin's version correctly | [Validation and versioning](marketplace/validation-and-versioning.md) | `plugins/sec-overlay/.claude-plugin/plugin.json`'s `version` field | — | CodeRabbit's `plugin-version-bump` warning on the PR |
+| Install this marketplace and a plugin | [Marketplace overview](marketplace/overview.md) | `.claude-plugin/marketplace.json`, `plugins/<name>/.claude-plugin/plugin.json` | — | `claude plugin validate .` |
+| Add a fourth plugin | [Marketplace overview](marketplace/overview.md), [Validation and versioning](marketplace/validation-and-versioning.md) | `docs/templates/plugin/` copied to `plugins/<name>/` + a `marketplace.json` entry | — | `claude plugin validate .` |
+| Bump a plugin's version correctly | [Validation and versioning](marketplace/validation-and-versioning.md) | the plugin's `.claude-plugin/plugin.json`'s `version` field | — | CodeRabbit's `plugin-version-bump` warning on the PR |
 | Make any tracked-file change without breaking a hook | [Hooks and commits](governance/hooks-and-commits.md) | `scripts/hooks/pre-commit-check.sh`, `scripts/hooks/commit-msg-check.sh` | `scripts/hooks/test-pre-commit-check.sh`, `scripts/hooks/test-commit-msg-check.sh` | `bash scripts/hooks/test-pre-commit-check.sh && bash scripts/hooks/test-commit-msg-check.sh` |
 | Understand what CodeRabbit will flag | [Code review](governance/code-review.md) | `.coderabbit.yaml` | — | open the PR, wait for the walkthrough comment (`gh pr view <n> --comments`) |
 | Run a fast smoke scan of a target | [Running an audit](plugins/sec-overlay/running-an-audit.md) | `sec_overlay.cli.run_scan`, `rules/smoke.yaml` | `helpers/tests/test_cli.py`, `test_cli_e2e.py` | `uv run python -m sec_overlay.cli scan --target <T> --config rules/smoke.yaml --sha <sha>` from `helpers/` |
-| Run a full agentic audit | [Pipeline](plugins/sec-overlay/pipeline.md), [Running an audit](plugins/sec-overlay/running-an-audit.md) | `SKILL.md`, skill `CLAUDE.md` §3 | `helpers/tests/test_preflight.py`, `test_wiring.py` | `uv run python -m sec_overlay.preflight` first, then follow `SKILL.md` phase order |
-| Change the tool-receipt gate | [Helpers](plugins/sec-overlay/helpers.md#the-tool-receipt-gate) | `helpers/sec_overlay/evidence.py`, `findings_gate.py` | `helpers/tests/test_finding_schema.py`, `test_contracts.py` | `uv run pytest tests/test_finding_schema.py tests/test_contracts.py -q` |
+| Run a full agentic audit | [Pipeline](plugins/sec-overlay/pipeline.md), [Running an audit](plugins/sec-overlay/running-an-audit.md) | `SKILL.md`, skill `CLAUDE.md` §2-3, `sec_overlay.phases.PHASE_TABLE` | `helpers/tests/test_preflight.py`, `test_driver.py`, `test_wiring.py` | `uv run python -m sec_overlay.preflight` first, then follow `SKILL.md` phase order |
+<!-- openwiki: broken internal link [plugins/sec-overlay/running-an-audit.md#diff-scoped-review-a-second-lighter-pipeline] heading anchor "diff-scoped-review-a-second-lighter-pipeline" does not exist in "plugins/sec-overlay/running-an-audit.md". Fix the href or restore the target, then delete this comment. -->
+| Review one diff instead of a full audit | [Running an audit](plugins/sec-overlay/running-an-audit.md#diff-scoped-review-a-second-lighter-pipeline) | `sec_overlay.cli review`, `agents/review-file.md` | `helpers/tests/test_review_live.py`, `test_review_tracer.py` | `uv run python -m sec_overlay.cli review --base <ref> --root <T> --profile security` from `helpers/` |
+| Add or reorder a pipeline phase | [Pipeline](plugins/sec-overlay/pipeline.md) | `helpers/sec_overlay/phases.py`'s `PHASE_TABLE`, `driver.py` | `helpers/tests/test_phases.py`, `test_phase_docs.py`, `test_driver.py` | `uv run python -m sec_overlay.phase_docs --check` after `--write`, then `uv run pytest tests/test_phase_docs.py tests/test_driver.py -q` |
+| Change the tool-receipt gate | [Helpers](plugins/sec-overlay/helpers.md#the-tool-receipt-gate) | `helpers/sec_overlay/evidence.py`, `findings_gate.py` | `helpers/tests/test_finding_schema.py`, `test_contracts.py`, `test_evidence.py` | `uv run pytest tests/test_finding_schema.py tests/test_contracts.py tests/test_evidence.py -q` |
 | Edit an agent prompt | [Agents](plugins/sec-overlay/agents.md#editing-rules) | `agents/*.md`, `agents/README.md` | `helpers/tests/test_wiring.py`, `test_docs_invariants.py` | `uv run pytest tests/test_wiring.py tests/test_docs_invariants.py -q`; update `agents/README.md` in the same commit |
 | Add a new attack class | [Agents — classes/](plugins/sec-overlay/agents.md#classes--cwe-class-extension-prompts), [References](plugins/sec-overlay/references.md) | `references/attack-classes.md`, `agents/classes/<key>.md`, `helpers/sec_overlay/clsmap.py` | `helpers/tests/test_wiring.py`, `test_clsmap.py` | `uv run pytest tests/test_wiring.py tests/test_clsmap.py -q` |
 | Loosen or tighten crypto policy | [References](plugins/sec-overlay/references.md#machine-checked-policy-and-schemas) | `references/approved-crypto-algorithms.yaml`, `helpers/sec_overlay/crypto_policy.py` | `helpers/tests/test_crypto_policy.py` | `uv run pytest tests/test_crypto_policy.py -q` — requires sign-off per the editing rules |
 | Correlate findings across multiple repos | [Cross-repo correlation](plugins/sec-overlay/cross-repo-correlation.md) | `helpers/sec_overlay/correlate/cli.py` | `helpers/tests/test_correlate_*.py` (8 files) | `python -m sec_overlay.correlate --manifest <m.json> --out <dir>` |
-| Run the full sec-overlay test suite | [Developing the skill](plugins/sec-overlay/developing-the-skill.md) | `helpers/pyproject.toml` | all 81 files under `helpers/tests/` | `uv run pytest -q` from `helpers/` (2 env-only failures expected on a clean checkout) |
-| Add or change a Cursor secure-coding rule | [Cursor CodeGuard rules](operations/cursor-codeguard-rules.md) | `.cursor/rules/codeguard-*.mdc` | — | CodeRabbit's `codeguard-reference-audit` finishing-touch on the PR |
+| Run the full sec-overlay test suite | [Developing the skill](plugins/sec-overlay/developing-the-skill.md) | `helpers/pyproject.toml` | 142 files under `helpers/tests/` (1830 tests) | `uv run pytest -q` from `helpers/` (2 env-only failures expected on a clean checkout) |
+| Change plainspoken's lint rules or a mode | [plainspoken](plugins/plainspoken.md) | `skills/plainspoken/scripts/lint.py`, `skills/plainspoken/references/*.md` | `plugins/plainspoken/tests/test_lint.py` | `cd plugins/plainspoken && uv run --with pytest pytest -q` |
+| Change readme-keeper's checker or a mode | [readme-keeper](plugins/readme-keeper.md) | `skills/readme-keeper/scripts/check.py`, `skills/readme-keeper/references/*.md` | `plugins/readme-keeper/tests/test_check.py` | `cd plugins/readme-keeper && uv run --with pytest pytest -q` |
+| Add or change a Cursor secure-coding rule | [Cursor CodeGuard rules](operations/cursor-codeguard-rules.md) | `.cursor/rules/codeguard-1-hardcoded-credentials.mdc` | — | CodeRabbit's `codeguard-reference-audit` finishing-touch on the PR |
 | Change a GitHub Actions workflow | [Security automation](operations/security-automation.md) | `.github/workflows/*.yml` | — | `.github/workflows/**` CodeRabbit path instruction (SHA pin + least-privilege `permissions`) |
-| Refresh the wiki itself | [OpenWiki refresh](operations/openwiki-refresh.md) | `openwiki/INSTRUCTIONS.md`, `.openwikiignore` | — | `openwiki code --update --print`, or dispatch the `OpenWiki Update` workflow |
+| Refresh the wiki itself | [OpenWiki refresh](operations/openwiki-refresh.md) | `openwiki/INSTRUCTIONS.md`, `.openwikiignore`, `scripts/openwiki-history-digest.sh` | — | `openwiki code --update --print`, or dispatch the `OpenWiki Update` workflow |
 
 ## The sec-overlay pipeline in one sentence
 
@@ -115,3 +128,7 @@ reader, with the reason and source anchor:
   [hooks and commits](governance/hooks-and-commits.md#the-github-ruleset-on-main)) but is a
   server-side GitHub setting, not a file in this repository; described qualitatively from the
   root README/CLAUDE.md's own statements about it.
+- **`.planning/`** — archived GSD (planning-framework) records: milestones v5.0-v5.3, intel
+  classifications, and onboarding notes for past sec-overlay work. The root README states "GSD
+  is no longer used, so these files are not maintained". Process history, not current
+  architecture; not walked by this wiki.

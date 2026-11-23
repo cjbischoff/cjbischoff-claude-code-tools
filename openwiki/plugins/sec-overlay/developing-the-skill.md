@@ -19,12 +19,17 @@ uv run ruff check sec_overlay/ bench/ tests/       # lint (line-length 100)
 uv run ruff format sec_overlay/ bench/ tests/
 uv run ty check                                    # static types
 uv run python -m sec_overlay.preflight             # tool availability
+uv run python -m sec_overlay.phase_docs --check    # fail if a phase-table doc is stale
 ```
 
-The suite is 81 pytest files, 595 tests (helpers/README.md's Test coverage & contracts
-section). Two failures on a clean checkout are environmental, not code defects — see
+The suite is 142 pytest files, 1830 tests (`helpers/tests/README.md`). Two failures on a clean
+checkout are environmental, not code defects — see
 [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for exactly
-which tests and why.
+which tests and why. `phase_docs --check` is a narrow, additional check worth running whenever
+you touch `sec_overlay/phases.py`'s `PHASE_TABLE` — see
+[pipeline](pipeline.md#change-recipe-adding-removing-or-reordering-a-phase) for the full
+regeneration recipe; the normal test run already fails on a stale generated document via
+`tests/test_phase_docs.py`, so `--check` is for a quick local signal, not a separate gate.
 
 ## The stdlib-only rule
 
@@ -64,12 +69,16 @@ FP rate. Its **regression gate**: a `locked` finding that stops being detected f
 python -m bench.run --corpus bench/corpus_seed --run-dir /tmp/bench --workspaces <dir>
 ```
 
-## The semgrep rules submodule
+## The vendored semgrep rules clone
 
-`helpers/rules/semgrep/` is a git submodule. Clone this repository with `--recurse-submodules`,
-or run `git submodule update --init --recursive` afterward — see
+`helpers/rules/semgrep/` is a **gitignored shallow clone**, not a git submodule — there is no
+`.gitmodules` entry. Seed it with
+`git clone --depth 1 https://github.com/semgrep/semgrep-rules helpers/rules/semgrep` (the exact
+command `preflight.py` prints when the directory is missing) — see
 [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for the test
-that fails without it.
+that fails without it. Never add a first-party rule under this directory: `preflight.py`
+recreates it with `git clone --depth 1`, which deletes anything placed there. First-party
+absence-pattern rules live in the tracked `helpers/rules/absence/` pack instead.
 
 ## The folder-README-tracks-code rule, inside this skill
 
@@ -80,7 +89,7 @@ that has a *tracked* `README.md` — no skill-specific exception. Inside
 
 - [`agents/README.md`](/plugins/sec-overlay/skills/sec-overlay/agents/README.md) — every LLM
   prompt: role, model tier, inputs/outputs, the gate ladder, the `classes/` extensions.
-- [`helpers/README.md`](/plugins/sec-overlay/skills/sec-overlay/helpers/README.md) — the ~70
+- [`helpers/README.md`](/plugins/sec-overlay/skills/sec-overlay/helpers/README.md) — the ~90
   Python modules grouped by job, the CLI-callable list, the finding schema contract.
 - [`references/README.md`](/plugins/sec-overlay/skills/sec-overlay/references/README.md) — the
   rule book: the 12 prompt-constants blocks, schemas, crypto YAMLs.

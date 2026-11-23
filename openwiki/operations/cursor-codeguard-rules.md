@@ -1,73 +1,46 @@
 ---
 type: reference
-title: Cursor CodeGuard Rules
-description: The two families of secure-coding rules under .cursor/rules — three always-applied rules for banned crypto, hardcoded credentials, and certificate checks, and eighteen glob-matched rules for specific security domains.
-tags: [operations, cursor-rules, codeguard, secure-coding]
+title: Cursor CodeGuard Rule
+description: The single always-applied secure-coding rule under .cursor/rules — never hardcode a credential — that Cursor applies while editing code in this repository, and how it relates to CodeRabbit's codeguard audit and the sec-overlay plugin's own references/codeguard checklists.
+tags: [operations, cursor-rules, codeguard, secure-coding, credentials]
 ---
 
-# Cursor CodeGuard rules
+# Cursor CodeGuard rule
 
-[`.cursor/rules/`](/.cursor/rules/) holds 21 `codeguard-*.mdc` files: secure-coding rules that
-Cursor applies while editing code in this repository (and, when a plugin ships them, in a
-target it edits). Each file's frontmatter carries a `rule_id` matching its filename, a
-`description`, and either `globs` (which files it matches) or `alwaysApply: true`. This page
-summarizes the two families by topic; it does not reproduce rule bodies — see the file itself
-for the exact guidance.
+[`.cursor/rules/`](/.cursor/rules/) holds one file, `codeguard-1-hardcoded-credentials.mdc`: a
+secure-coding rule that Cursor applies while editing code in this repository. Its frontmatter
+carries `rule_id: codeguard-1-hardcoded-credentials`, `globs: **/*`, and `alwaysApply: true`, so
+it is considered for every file regardless of language.
 
-## Always-applied rules (`codeguard-1-*`)
+## What it enforces
 
-Three files carry `alwaysApply: true`, meaning they are considered for every file regardless of
-language or glob:
+**Never store secrets, passwords, API keys, tokens, or other credentials directly in source
+code.** The rule treats the codebase as public and untrusted — any credential that appears in
+source is compromised and must move to a secure alternative. It lists recognizable secret
+formats to actively scan for (AWS access keys, Stripe keys, Google API keys, GitHub tokens,
+JWTs, PEM private-key blocks, credentialed connection strings) and warning signs in code
+(variable names containing `password`/`secret`/`key`/`token`/`auth`, long random-looking
+strings, base64 blobs near authentication code). It requires the agent to explain how the rule
+was applied and why, whenever it fires.
 
-- **`codeguard-1-hardcoded-credentials.mdc`** — never store secrets, passwords, API keys,
-  tokens, or other credentials directly in source; treats the codebase as public and untrusted,
-  and lists recognizable secret formats (AWS keys, Stripe keys, GitHub tokens, JWTs, PEM key
-  blocks, credentialed connection strings) to actively scan for.
-- **`codeguard-1-crypto-algorithms.mdc`** — bans specific weak cryptographic algorithms/modes
-  outright (the always-applied counterpart to the machine-checked
-  [`approved-crypto-algorithms.yaml`](../plugins/sec-overlay/references.md#machine-checked-policy-and-schemas)
-  the sec-overlay harness itself uses — the two are independent but philosophically aligned).
-- **`codeguard-1-digital-certificates.mdc`** — requires parsing and validating any X.509
-  certificate data encountered (PEM strings, `.pem`/`.crt`/`.cer`/`.der` file reads, certificate
-  library calls) against mandatory checks including expiration status.
+This single rule is the highest-priority family CodeRabbit's `codeguard-reference-audit`
+finishing-touch (see [code review](../governance/code-review.md)) checks: it audits changed
+files under both `references/codeguard/` and `.cursor/rules/` together, confirming every rule
+names a concrete replacement for whatever it forbids and that no `rule_id` collides across
+files.
 
-These three are the highest-priority family: CodeRabbit's `codeguard-reference-audit`
-finishing-touch (see [code review](../governance/code-review.md)) audits changed files under
-both `references/codeguard/` and `.cursor/rules/` together, checking that every rule names a
-concrete replacement for whatever it forbids and that no `rule_id` collides across files.
+## A prior, larger rule set was consolidated here
 
-## Glob-matched rules (`codeguard-0-*`)
-
-Eighteen files match language-specific globs (e.g. `**/*.py,**/*.js,**/*.ts,...`) rather than
-applying unconditionally, one per security domain:
-
-| Domain | File |
-|---|---|
-| Additional cryptography & TLS | `codeguard-0-additional-cryptography.mdc` |
-| API and web services | `codeguard-0-api-web-services.mdc` |
-| Authentication and MFA | `codeguard-0-authentication-mfa.mdc` |
-| Authorization and access control | `codeguard-0-authorization-access-control.mdc` |
-| Client-side web security | `codeguard-0-client-side-web-security.mdc` |
-| Cloud orchestration / Kubernetes | `codeguard-0-cloud-orchestration-kubernetes.mdc` |
-| Data storage | `codeguard-0-data-storage.mdc` |
-| DevOps CI/CD and containers | `codeguard-0-devops-ci-cd-containers.mdc` |
-| File handling and uploads | `codeguard-0-file-handling-and-uploads.mdc` |
-| Framework and language guidance | `codeguard-0-framework-and-languages.mdc` |
-| Infrastructure-as-code security | `codeguard-0-iac-security.mdc` |
-| Input validation and injection | `codeguard-0-input-validation-injection.mdc` |
-| Logging | `codeguard-0-logging.mdc` |
-| Mobile apps | `codeguard-0-mobile-apps.mdc` |
-| Privacy and data protection | `codeguard-0-privacy-data-protection.mdc` |
-| Safe C functions | `codeguard-0-safe-c-functions.mdc` |
-| Session management and cookies | `codeguard-0-session-management-and-cookies.mdc` |
-| Supply-chain security | `codeguard-0-supply-chain-security.mdc` |
-| XML and serialization | `codeguard-0-xml-and-serialization.mdc` |
-
-For example, `codeguard-0-additional-cryptography.mdc` matches source files across C, Go, Java,
-JavaScript/TypeScript, Kotlin, PHP, Python, Ruby, Swift, and config formats (YAML/XML/XSD),
-and covers algorithm/mode choice, key management (HSM/KMS, key separation, rotation), data-at-rest
-encryption, and TLS configuration — guidance that complements, rather than duplicates, the
-always-applied `codeguard-1-crypto-algorithms.mdc` above.
+`.cursor/rules/` previously held 21 `codeguard-*.mdc` files — three always-applied rules
+(hardcoded credentials, banned crypto algorithms, certificate validation) plus eighteen
+glob-matched rules, one per security domain (API/web services, authentication, authorization,
+client-side security, cloud/Kubernetes, data storage, DevOps/CI/CD, file handling, framework
+guidance, IaC security, input validation, logging, mobile apps, privacy, safe C functions,
+session management, supply-chain security, XML/serialization). All twenty were removed,
+leaving only the hardcoded-credentials rule. If you are extending Cursor's secure-coding
+guidance again, the removed files' topic list above is a reasonable starting point for what a
+restored or replacement rule set would need to cover — but do not assume any of that content
+still exists anywhere in this repository; it does not.
 
 ## How this differs from `references/codeguard/`
 
@@ -75,10 +48,10 @@ The sec-overlay plugin ships its own, separate `codeguard/` checklists under
 [`references/`](../plugins/sec-overlay/references.md#codeguard--secure-coding-checklists-for-fixing) —
 seven domain-scoped markdown checklists consumed by the harness's own `patch`/`triage` agents
 to pick a correct remediation shape, and by `citations.py` to stamp advisory CodeGuard ids onto
-findings. Those are a different artifact from the `.cursor/rules/` files on this page: the
-`.cursor/rules/` files are Cursor-editor rules applied while a human or agent edits code in
-*this* repository (or a target repository a plugin ships them into); `references/codeguard/`
-is data the sec-overlay harness's own prompts load at investigation/patch time. CodeRabbit's
+findings. Those are a different artifact from the `.cursor/rules/` file on this page: the
+`.cursor/rules/` file is a Cursor-editor rule applied while a human or agent edits code in
+*this* repository (or a target repository a plugin ships it into); `references/codeguard/` is
+data the sec-overlay harness's own prompts load at investigation/patch time. CodeRabbit's
 `codeguard-reference-audit` check is the one place both are cross-checked together for
 `rule_id` consistency.
 
