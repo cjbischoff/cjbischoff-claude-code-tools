@@ -9,8 +9,10 @@ tags: [quickstart, navigation, marketplace, sec-overlay]
 
 This repository is a **Claude Code plugin marketplace** — a distribution and governance system,
 not an application server. It has no HTTP API, no database, and no production runtime. It ships
-one plugin, [`sec-overlay`](plugins/sec-overlay/overview.md), an agentic security-audit harness,
-from `plugins/sec-overlay/`. Read this page first; it links to everything else.
+three plugins from `plugins/`: [`sec-overlay`](plugins/sec-overlay/overview.md), an agentic
+security-audit harness; [`plainspoken`](plugins/plainspoken/overview.md), a prose-editing
+skill; and [`readme-keeper`](plugins/readme-keeper/overview.md), a README-authoring and
+drift-checking skill. Read this page first; it links to everything else.
 
 ## Map
 
@@ -26,8 +28,8 @@ from `plugins/sec-overlay/`. Read this page first; it links to everything else.
     the prek doc-update-guard, the GitHub ruleset, and a legacy skill-local hook.
   - [Code review](governance/code-review.md) — CodeRabbit's comment-only role and warning-mode
     pre-merge checks.
-- **[plugins/sec-overlay/](plugins/sec-overlay/overview.md)** — the one distributed plugin, in
-  depth.
+- **[plugins/sec-overlay/](plugins/sec-overlay/overview.md)** — the agentic security-audit
+  harness, in depth.
   - [Overview](plugins/sec-overlay/overview.md) — the four principles, three-folder
     architecture, and the four cross-cutting invariants.
   - [Pipeline](plugins/sec-overlay/pipeline.md) — the full phase order, the phase-adversary
@@ -44,20 +46,27 @@ from `plugins/sec-overlay/`. Read this page first; it links to everything else.
     bench harness.
   - [Cross-repo correlation](plugins/sec-overlay/cross-repo-correlation.md) — the optional
     multi-repo capability.
+- **[plugins/plainspoken/](plugins/plainspoken/overview.md)** — the prose-editing skill: six
+  modes, the four parallel deep-review lens agents, and the stdlib lint script.
+- **[plugins/readme-keeper/](plugins/readme-keeper/overview.md)** — the README-authoring skill:
+  create/update/check/review modes, the marker-based regeneration contract, and the offline
+  `check.py` drift checker.
 - **[operations/](operations/security-automation.md)** — repository-level security automation
   and how this repo runs its own tooling.
   - [Security automation](operations/security-automation.md) — dependency review, Dependabot,
     CodeQL default setup, secret scanning, SHA pinning, least-privilege tokens.
-  - [Cursor CodeGuard rules](operations/cursor-codeguard-rules.md) — the `.cursor/rules/`
-    families.
+  - [Cursor CodeGuard rule](operations/cursor-codeguard-rules.md) — the single `.cursor/rules/`
+    file (hardcoded credentials).
   - [OpenWiki refresh](operations/openwiki-refresh.md) — how this wiki itself gets regenerated.
 
 ## Task-routing table
 
 | I want to... | Read | Source entrypoints / symbols | Focused tests | Minimal validation |
 |---|---|---|---|---|
-| Install this marketplace and the plugin | [Marketplace overview](marketplace/overview.md) | `.claude-plugin/marketplace.json`, `plugins/sec-overlay/.claude-plugin/plugin.json` | — | `claude plugin validate .` |
-| Add a second plugin | [Marketplace overview](marketplace/overview.md), [Validation and versioning](marketplace/validation-and-versioning.md) | new `plugins/<name>/.claude-plugin/plugin.json` + a `marketplace.json` entry | — | `claude plugin validate .` |
+| Install this marketplace and a plugin | [Marketplace overview](marketplace/overview.md) | `.claude-plugin/marketplace.json`, `plugins/<name>/.claude-plugin/plugin.json` | — | `claude plugin validate .` |
+| Add another plugin | [Marketplace overview](marketplace/overview.md), [Validation and versioning](marketplace/validation-and-versioning.md) | `docs/templates/plugin/` copied to `plugins/<name>/` + a `marketplace.json` entry | — | `claude plugin validate .` |
+| Change plainspoken (a mode, the lexicon, or a lens agent) | [plainspoken overview](plugins/plainspoken/overview.md) | `plugins/plainspoken/skills/plainspoken/SKILL.md`, `scripts/lint.py`, `agents/*-lens.md` | `plugins/plainspoken/tests/test_lint.py`, `test_evals.py` | `cd plugins/plainspoken && uv run --with pytest pytest -q` |
+| Change readme-keeper (a mode, a marker region, or the checker) | [readme-keeper overview](plugins/readme-keeper/overview.md) | `plugins/readme-keeper/skills/readme-keeper/SKILL.md`, `scripts/check.py` | `plugins/readme-keeper/tests/test_check.py`, `test_evals.py` | `cd plugins/readme-keeper && uv run --with pytest pytest -q` |
 | Bump a plugin's version correctly | [Validation and versioning](marketplace/validation-and-versioning.md) | `plugins/sec-overlay/.claude-plugin/plugin.json`'s `version` field | — | CodeRabbit's `plugin-version-bump` warning on the PR |
 | Make any tracked-file change without breaking a hook | [Hooks and commits](governance/hooks-and-commits.md) | `scripts/hooks/pre-commit-check.sh`, `scripts/hooks/commit-msg-check.sh` | `scripts/hooks/test-pre-commit-check.sh`, `scripts/hooks/test-commit-msg-check.sh` | `bash scripts/hooks/test-pre-commit-check.sh && bash scripts/hooks/test-commit-msg-check.sh` |
 | Understand what CodeRabbit will flag | [Code review](governance/code-review.md) | `.coderabbit.yaml` | — | open the PR, wait for the walkthrough comment (`gh pr view <n> --comments`) |
@@ -68,8 +77,8 @@ from `plugins/sec-overlay/`. Read this page first; it links to everything else.
 | Add a new attack class | [Agents — classes/](plugins/sec-overlay/agents.md#classes--cwe-class-extension-prompts), [References](plugins/sec-overlay/references.md) | `references/attack-classes.md`, `agents/classes/<key>.md`, `helpers/sec_overlay/clsmap.py` | `helpers/tests/test_wiring.py`, `test_clsmap.py` | `uv run pytest tests/test_wiring.py tests/test_clsmap.py -q` |
 | Loosen or tighten crypto policy | [References](plugins/sec-overlay/references.md#machine-checked-policy-and-schemas) | `references/approved-crypto-algorithms.yaml`, `helpers/sec_overlay/crypto_policy.py` | `helpers/tests/test_crypto_policy.py` | `uv run pytest tests/test_crypto_policy.py -q` — requires sign-off per the editing rules |
 | Correlate findings across multiple repos | [Cross-repo correlation](plugins/sec-overlay/cross-repo-correlation.md) | `helpers/sec_overlay/correlate/cli.py` | `helpers/tests/test_correlate_*.py` (8 files) | `python -m sec_overlay.correlate --manifest <m.json> --out <dir>` |
-| Run the full sec-overlay test suite | [Developing the skill](plugins/sec-overlay/developing-the-skill.md) | `helpers/pyproject.toml` | all 81 files under `helpers/tests/` | `uv run pytest -q` from `helpers/` (2 env-only failures expected on a clean checkout) |
-| Add or change a Cursor secure-coding rule | [Cursor CodeGuard rules](operations/cursor-codeguard-rules.md) | `.cursor/rules/codeguard-*.mdc` | — | CodeRabbit's `codeguard-reference-audit` finishing-touch on the PR |
+| Run the full sec-overlay test suite | [Developing the skill](plugins/sec-overlay/developing-the-skill.md) | `helpers/pyproject.toml` | all 145 files under `helpers/tests/` | `uv run pytest -q` from `helpers/` (2 env-only failures expected on a clean checkout) |
+| Add or change the Cursor secure-coding rule | [Cursor CodeGuard rule](operations/cursor-codeguard-rules.md) | `.cursor/rules/codeguard-1-hardcoded-credentials.mdc` | — | CodeRabbit's `codeguard-reference-audit` finishing-touch on the PR |
 | Change a GitHub Actions workflow | [Security automation](operations/security-automation.md) | `.github/workflows/*.yml` | — | `.github/workflows/**` CodeRabbit path instruction (SHA pin + least-privilege `permissions`) |
 | Refresh the wiki itself | [OpenWiki refresh](operations/openwiki-refresh.md) | `openwiki/INSTRUCTIONS.md`, `.openwikiignore` | — | `openwiki code --update --print`, or dispatch the `OpenWiki Update` workflow |
 
@@ -115,3 +124,12 @@ reader, with the reason and source anchor:
   [hooks and commits](governance/hooks-and-commits.md#the-github-ruleset-on-main)) but is a
   server-side GitHub setting, not a file in this repository; described qualitatively from the
   root README/CLAUDE.md's own statements about it.
+- **`.planning/`** — an archived GSD (Spec-Driven Development) planning record covering
+  milestones v5.0 through v5.2 (roadmaps, phase plans, verification reports, retrospectives).
+  The root README's Artifact inventory table states plainly that "GSD is no longer used, so
+  these files are not maintained." Out of scope as a navigable area; `docs/README.md`'s
+  spec/plan summaries are the maintained equivalent this wiki draws on instead.
+- **`.omp/AGENTS.md` wrappers** (repo root, each plugin, and the sec-overlay skill) — native
+  context files for a third-party "omp" tool that `@import` the corresponding `CLAUDE.md` so
+  omp respects this repository's governance. A tooling-integration detail, not a governance
+  rule itself; not walked beyond this note.

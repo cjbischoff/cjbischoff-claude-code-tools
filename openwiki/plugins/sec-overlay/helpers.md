@@ -25,12 +25,14 @@ Two facts are true of every module here:
 ```
 helpers/
 ├── pyproject.toml       stdlib-only; dev deps pytest/ruff/ty; line-length 100
-├── sec_overlay/         ~70 modules — the pipeline (this page's main subject)
+├── sec_overlay/         ~100 modules — the pipeline (this page's main subject)
 │   └── correlate/       cross-repo correlation subpackage — see cross-repo-correlation.md
 ├── bench/               dev-only detection benchmark
-├── tests/               81 pytest files, 595 tests
+├── tests/               145 pytest files
 ├── fixtures/            golden JSON + a deliberately vulnerable test repo (excluded from this wiki)
-└── rules/               vendored semgrep rules (git submodule) + smoke.yaml
+└── rules/               a gitignored shallow semgrep clone `preflight.py` recreates (not a
+                         git submodule — no `.gitmodules` tracks it), a tracked `absence/`
+                         rule pack, and `smoke.yaml`
 ```
 
 ## The pipeline these modules implement
@@ -88,7 +90,8 @@ f.evidence_sources)`; if none qualify, it emits an error naming the finding id a
 (non-qualifying) sources. It also forbids a `raw`/`confirmed` finding from carrying a
 `duplicate_of` (that combination must be `status=duplicate` instead). The CLI
 (`python -m sec_overlay.findings_gate --workspace <WS>`) exits 1 if any error exists — this is
-what phases 13 and 13.5 in the [pipeline](pipeline.md) call after every ladder pass.
+what the `findings-gate` phase in the [pipeline](pipeline.md#the-full-phase-order) calls after
+every ladder pass.
 
 For SAST-unsupported languages, a `ripgrep:` receipt proving the sink literally exists is a
 valid mechanical ground — the gate does not require semgrep/codeql specifically, only *some*
@@ -116,22 +119,27 @@ drift: a `Finding` JSON example inside an agent prompt must parse against real `
 
 ## Module map, grouped by job
 
-~70 modules under `sec_overlay/`. Selected groups (see the module's own docstring for detail
-not summarized here):
+Around 100 modules under `sec_overlay/`. Selected groups (see the module's own docstring for
+detail not summarized here):
 
 | Group | Modules | Job |
 |---|---|---|
 | Data model & serialization | `models.py`, `evidence.py`, `schema.py` | the Finding contract, the tool-receipt gate, a stdlib-only JSON-Schema validator |
 | SAST backends & prefilter | `sast.py`, `codeql.py`, `sca.py`, `secrets.py`, `prefilter.py`, `exclusions.py` | run semgrep/CodeQL/osv-scanner/secrets concurrently; merge deterministically; never-silent backend accounting |
-| Attack-class routing | `clsmap.py`, `detection_coverage.py`, `rule_matcher.py`, `asvs.py`/`codeguard.py`, `citations.py`, `custom_checks.py` | CWE→class mapping, ASVS/CodeGuard citation attachment, in-repo custom-check discovery |
+| Attack-class routing | `clsmap.py`, `detection_coverage.py`, `rule_matcher.py`, `asvs.py`/`codeguard.py`, `citations.py`, `custom_checks.py`, `dependency_sinks.py` | CWE→class mapping, ASVS/CodeGuard citation attachment, in-repo custom-check discovery, the dependency-sink catalog match |
+| Route and coverage census | `route_census.py`, `route_control.py` | source-derived route inventory (independent of recon), route-vs-census reconciliation |
 | Graph & structural substrate | `graph.py`, `structural_index.py`, `entrypoints.py`, `astgrep.py`, `reachability.py` | the two-tier code graph answering reachability/attacker-control; ripgrep symbol index |
-| FP reduction & finding identity | `normalize.py`, `dedupe.py`, `fingerprint.py`, `cluster.py`, `findings_gate.py`, `partition.py`, `fp_feedback.py`, `factcheck.py`, `phase_gate.py`, `stage_validate.py` | dedup, fingerprinting, systemic clustering, the tool-receipt gate, phase-adversary pre-checks |
-| Scoring & prioritization | `calibrate.py`, `cvss.py`, `scoring.py`, `fix_disposition.py`, `crypto_policy.py`, `selfscore.py` | deterministic `risk_score`, CVSS 3.1 by formula (never LLM arithmetic), the per-run self-score |
+| FP reduction & finding identity | `normalize.py`, `dedupe.py`, `fingerprint.py`, `cluster.py`, `findings_gate.py`, `partition.py`, `fp_feedback.py`, `phase_gate.py`, `stage_validate.py` | dedup, fingerprinting, systemic clustering, the tool-receipt gate, phase-adversary pre-checks |
+| Scoring & prioritization | `calibrate.py`, `cvss.py`, `cvss4_data.py`, `scoring.py`, `fix_disposition.py`, `crypto_policy.py`, `selfscore.py` | deterministic `risk_score`, CVSS **v4.0** by formula (never LLM arithmetic, vendored FIRST lookup data), the per-run self-score |
 | Reporting | `report.py`, `sarif.py`, `render_util.py` | assemble `report.sarif` + `report.md`; shared rendering helpers for `expected_signal` (object/string/null) |
-| Campaign, state & memory | `campaign.py`, `state.py`, `repo_memory.py`, `workspace.py`, `scanscope.py`, `scope.py`, `kb.py`, `context.py`, `profile.py`, `diffscope.py`, `githist.py`, `postflight.py` | multi-pass supervision, the on-disk workspace layout, per-repo memory sidecar, context ingestion |
-| Coverage & completeness | `coverage.py`, `coverage_ledger.py`, `coverage_guide.py`, `discovery_ledger.py` | per-language SAST coverage accounting, the completeness ledger, saturation state |
+| Artifact gates | `artifact_gate.py`, `artifact_consistency.py` | the deterministic self-check before `artifact-review`, and the terminal cross-artifact reconciliation gate after it |
+| Campaign, state & memory | `campaign.py`, `state.py`, `repo_memory.py`, `workspace.py`, `scanscope.py`, `kb.py`, `context.py`, `profile.py`, `diffscope.py`, `githist.py`, `postflight.py` | multi-pass supervision, the on-disk workspace layout, per-repo memory sidecar, context ingestion |
+| Coverage & completeness | `coverage_ledger.py`, `coverage_guide.py`, `discovery_ledger.py` | the completeness ledger (now the single coverage source), saturation state |
 | Hunting aids & tuning | `variant.py`, `bugchain.py`, `novelty.py`, `rule_gaps.py`, `tuning.py` | sibling-search seeds, finding chains, upstream-fix checks, adaptive-tuning scoreboard |
-| Verification, safety & plumbing | `verify.py`, `patch_status.py`, `preflight.py`, `redactor.py`, `envelope.py`, `redteam.py`, `parse.py`, `gates.py`, `cost.py` | apply a patch to a temp copy and re-scan, secret redaction, the untrusted-text envelope, fail-open JSON parsing |
+| Opt-in proof | `prove.py` | the opt-in reproduction-by-execution lane, entirely out-of-tree under `ws.repro` |
+| Verification, safety & plumbing | `verify.py`, `patch_status.py`, `preflight.py`, `redactor.py`, `envelope.py`, `redteam.py`, `parse.py`, `gates.py`, `cost.py` | apply a patch to a temp copy and re-scan, secret redaction, the untrusted-text envelope, fail-open JSON parsing, per-phase wall-clock timing |
+| Diff-review (`review`) | `review_agent.py`, `review_budget.py`, `review_comments.py`, `review_coverage.py`, `review_findings.py`, `review_result.py`, `reflection.py`, `bundle.py`, `background.py`, `positioning.py`, `diffhunks.py`, `pr_poster.py`, `sessions.py` | the lighter, diff-scoped review track — a separate pipeline from the audit above |
+| Phase table & docs | `phases.py`, `driver.py`, `run.py`, `phase_docs.py` | the ordered `PHASE_TABLE`, the driver that walks it, the end-to-end `drive()` loop, and the generator that renders `PHASE_TABLE` into `SKILL.md`/`CLAUDE.md`/folder READMEs |
 
 `partition.py` is also the mechanism behind the "thoroughly review a codebase" principle's
 coverage guarantee: its `unrouted_candidate_classes(ws, agents_to_spawn)` compares the classes
@@ -144,12 +152,17 @@ returns anything non-empty, the orchestrator logs the counts and spawns a genera
 class recon missed is never silently dropped from the audit — it is either routed to its own
 agent or explicitly triaged by the safety-net agent, never orphaned.
 
-`scope.py`'s `is_external_package(pkg, ws)` is worth calling out on its own: it reads
-`kb/scan-scope.json`'s `ingested_packages` list to decide whether a sink's package was actually
-scanned, returning `True` (external) only when a manifest exists **and** excludes `pkg` — it
-never invents a boundary when no manifest is present. This backs the `reachability.blocker ==
-"external-boundary"` disposition that caps a finding's calibrated risk and keeps it out of
-`confirmed` (see `agents/trace.md` / `agents/validate.md` in [agents](agents.md)).
+`cost.py` tracks **wall-clock timing only** (`record_timing`, surfaced in the report's "Run
+economics" section when any was measured). Token and USD accounting were deleted: the harness
+never actually surfaced a subagent's own usage, so those figures always rendered empty or
+zero — a dead-lever removal, not a feature regression. `scope.py` and
+`scanscope.rel_to_root` were deleted the same way, as genuinely dead code with no importer. The
+`reachability.blocker == "external-boundary"` disposition is no longer a manifest-driven
+package check at all: `agents/trace.md` sets it directly when a sink resolves into a dependency
+outside the ingested set (leaving `reachable` absent rather than guessing), and `calibrate.py`
+caps that finding's `risk_score` at 3 and sets `completeness_tier: external-unverifiable` while
+`findings_gate.py` requires a complete `open_questions` entry before it will pass the gate —
+see `agents/trace.md` / `agents/validate.md` in [agents](agents.md).
 
 `correlate/` (11 modules: `ingest.py`, `edges.py`, `rethreshold.py`, `manifest.py`,
 `artifacts.py`, `mermaid.py`, `xrepo_sarif.py`, `workspace.py`, `cli.py`) is a separate
@@ -158,10 +171,12 @@ cross-repo correlation subpackage with its own promote/demote invariant — see
 
 ## CLI-callable modules
 
-Seventeen modules expose `python -m sec_overlay.<module>` (a `__main__`) — the deterministic
-steps the orchestrator calls between agent phases: `cli` (scan/memory), `preflight`, `graph`,
-`structural_index`, `astgrep`, `dedupe`, `cluster`, `findings_gate`, `calibrate`, `citations`,
-`bugchain`, `rule_gaps`, `verify`, `redteam`, `report`, `redactor`, `postflight`. See
+26 modules under `sec_overlay/` expose `python -m sec_overlay.<module>` (a `__main__`) — the
+deterministic steps the orchestrator calls between agent phases, including `cli` (scan/memory),
+`preflight`, `graph`, `structural_index`, `astgrep`, `route_census`, `dedupe`, `cluster`,
+`findings_gate`, `calibrate`, `citations`, `bugchain`, `rule_gaps`, `verify`, `redteam`,
+`report`, `selfscore`, `redactor`, `artifact_gate`, `artifact_consistency`, `postflight`,
+`phase_docs`, `dependency_sinks`, `diagram_gate`, `ste_lint`, and `pr_poster`. See
 [running an audit](running-an-audit.md) for how the orchestrator sequences these across a full
 pass, and `correlate`'s own dedicated CLI in [cross-repo correlation](cross-repo-correlation.md).
 

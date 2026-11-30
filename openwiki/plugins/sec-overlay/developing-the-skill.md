@@ -21,8 +21,9 @@ uv run ty check                                    # static types
 uv run python -m sec_overlay.preflight             # tool availability
 ```
 
-The suite is 81 pytest files, 595 tests (helpers/README.md's Test coverage & contracts
-section). Two failures on a clean checkout are environmental, not code defects — see
+The suite is 145 pytest files under `tests/` (`ls tests/test_*.py | wc -l` to re-verify; a
+precise test-function count needs a live `pytest --collect-only` run, which isn't part of this
+wiki's evidence). Two failures on a clean checkout are environmental, not code defects — see
 [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for exactly
 which tests and why.
 
@@ -64,12 +65,18 @@ FP rate. Its **regression gate**: a `locked` finding that stops being detected f
 python -m bench.run --corpus bench/corpus_seed --run-dir /tmp/bench --workspaces <dir>
 ```
 
-## The semgrep rules submodule
+## The vendored semgrep ruleset (not a submodule)
 
-`helpers/rules/semgrep/` is a git submodule. Clone this repository with `--recurse-submodules`,
-or run `git submodule update --init --recursive` afterward — see
-[running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for the test
-that fails without it.
+`helpers/rules/semgrep/` is **not** a git submodule — there is no `.gitmodules` in this
+repository, and `test_docs_invariants.py::test_no_live_doc_claims_a_git_submodule_that_does_not_exist`
+fails any live doc surface that claims otherwise. It is a gitignored, plain shallow clone that
+`preflight.py` recreates on demand:
+`git clone --depth 1 https://github.com/semgrep/semgrep-rules skills/sec-overlay/helpers/rules/semgrep` —
+see [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for the
+test that fails without it. Never place a first-party rule under this directory: it is deleted
+and never committed on the next vendoring pass. First-party rules live in the tracked
+`helpers/rules/absence/` sibling instead (see
+[references — absence rules](references.md#machine-checked-policy-and-schemas)).
 
 ## The folder-README-tracks-code rule, inside this skill
 
@@ -80,10 +87,10 @@ that has a *tracked* `README.md` — no skill-specific exception. Inside
 
 - [`agents/README.md`](/plugins/sec-overlay/skills/sec-overlay/agents/README.md) — every LLM
   prompt: role, model tier, inputs/outputs, the gate ladder, the `classes/` extensions.
-- [`helpers/README.md`](/plugins/sec-overlay/skills/sec-overlay/helpers/README.md) — the ~70
+- [`helpers/README.md`](/plugins/sec-overlay/skills/sec-overlay/helpers/README.md) — the ~100
   Python modules grouped by job, the CLI-callable list, the finding schema contract.
 - [`references/README.md`](/plugins/sec-overlay/skills/sec-overlay/references/README.md) — the
-  rule book: the 12 prompt-constants blocks, schemas, crypto YAMLs.
+  rule book: the 16 prompt-constants blocks, schemas, crypto YAMLs.
 - Plus the nested folder READMEs one level deeper:
   `helpers/sec_overlay/README.md`, `helpers/tests/README.md`, `helpers/bench/README.md`,
   `helpers/rules/README.md`, `references/asvs/README.md`, `references/codeguard/README.md`,

@@ -33,8 +33,10 @@ never calls `sec_overlay.state.begin_pass`, so it does not pin a SHA or advance 
 model described in [pipeline](pipeline.md#multi-pass-campaigns). It is the fast path to see
 output — **not** a real audit: no agents run, so there is no investigate gate ladder, no
 adversarial validation, and no `risk_score`. The bundled `rules/smoke.yaml` is a minimal
-ruleset; the semgrep-rules submodule (fuller semgrep coverage) is not part of the plugin — for
-a real audit, point `--config` (and the recon agent's `rulesets`) at your own semgrep ruleset.
+ruleset; the fuller vendored semgrep ruleset (see
+[environment prerequisites](#environment-prerequisites-for-a-full-run) below) is not shipped
+with the plugin — for a real audit, point `--config` (and the recon agent's `rulesets`) at your
+own semgrep ruleset.
 
 ## Full agentic audit
 
@@ -79,30 +81,45 @@ stated identically in `SKILL.md` and the skill's own [`CLAUDE.md`](/plugins/sec-
 
 ## Environment prerequisites for a full run
 
-A clean checkout is missing three things a full audit needs:
+A clean checkout is missing two things a full audit needs:
 
-1. **The semgrep rules submodule.** `rules/semgrep/` must be checked out:
-   `git submodule update --init --recursive`. Without it, semgrep has no rules and
-   `test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` fails.
-2. **External tool binaries.** `uv run python -m sec_overlay.preflight` must show semgrep,
-   codeql (+ language packs), ast-grep, osv-scanner present.
-3. **The bench corpus is local-only.** `bench/corpus_seed/*.json` is gitignored (it contains
+1. **The vendored semgrep ruleset.** `rules/semgrep/` is **not** a git submodule (no
+   `.gitmodules` tracks it — a code-derived test,
+   `test_docs_invariants.py::test_no_live_doc_claims_a_git_submodule_that_does_not_exist`, fails
+   any live doc that claims otherwise). It is a gitignored, plain shallow clone
+   `preflight.py` itself prints the remediation for and that `helpers/rules/README.md`
+   documents:
+   `git clone --depth 1 https://github.com/semgrep/semgrep-rules skills/sec-overlay/helpers/rules/semgrep`.
+   Without it, semgrep has no vendored rules and
+   `test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` fails. First-party
+   rules never belong in this directory — it is recreated by `preflight.py` and anything placed
+   there is lost; first-party rules (e.g. the absence pack) live in the tracked
+   `rules/absence/` sibling instead.
+2. **The bench corpus is local-only.** `bench/corpus_seed/*.json` is gitignored (it contains
    confirmed vulnerabilities from private code). Its absence fails
    `test_bench.py::test_seed_corpus_is_valid` and
    `test_citations.py::test_all_mapped_ids_exist_in_seed` — both dev/bench tests, not part of an
    audit. See [developing the skill](developing-the-skill.md#the-bench-harness-dev-only-not-part-of-an-audit)
    to seed it locally.
 
+External tool binaries are a separate, always-checked prerequisite: `uv run python -m
+sec_overlay.preflight` must show semgrep, codeql (+ language packs), ast-grep, osv-scanner
+present (see **Preflight** above).
+
 **The two env-only failures on a clean checkout are environmental, not code defects** — do not
-"fix" them by committing the submodule contents or fabricating seed data:
+"fix" them by vendoring the clone's contents into git or fabricating seed data:
 `tests/test_bench.py::test_seed_corpus_is_valid` (gitignored bench corpus) and
-`tests/test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` (excluded semgrep
-submodule). The skill `CLAUDE.md` §2 states this explicitly.
+`tests/test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` (gitignored
+vendored semgrep clone absent). The skill `CLAUDE.md` §2 states this explicitly.
 
 ## The do-not-execute-the-target invariant
 
-The harness never runs, builds, or modifies the code it is auditing. This holds at every phase
-that touches code:
+The harness never runs, builds, or modifies the code it is auditing, with exactly **one
+deliberate, opt-in exception**: the `prove` phase (see
+[pipeline](pipeline.md#the-full-phase-order)), which only runs when `scan_options.prove_findings`
+is explicitly true (absent by default) and only ever builds/runs target-derived code inside
+`ws.repro` — a sandbox out of the target's own working tree, never the target itself. Every
+other phase holds the invariant with no exception:
 
 - **Static analysis only.** Every SAST backend (`sast.py`, `codeql.py`, `sca.py`, `secrets.py`)
   parses source or scans dependency manifests; none of them execute the target.
