@@ -12,19 +12,26 @@ All commands below run from `skills/sec-overlay/helpers/`.
 ## Test and lint commands
 
 ```bash
-uv run pytest -q                                   # full suite (2 env-only failures, see below)
+uv run pytest -q                                   # full suite (1 env-only failure, see below)
 uv run pytest tests/test_fingerprint.py -q         # single file
 uv run pytest tests/test_x.py::test_name           # single test
 uv run ruff check sec_overlay/ bench/ tests/       # lint (line-length 100)
 uv run ruff format sec_overlay/ bench/ tests/
 uv run ty check                                    # static types
 uv run python -m sec_overlay.preflight             # tool availability
+uv run python -m sec_overlay.phase_docs --check    # fail if a generated phase-table doc is stale
+uv run python -m sec_overlay.phase_docs --write    # regenerate every phase-table doc in place
 ```
 
-The suite is 81 pytest files, 595 tests (helpers/README.md's Test coverage & contracts
-section). Two failures on a clean checkout are environmental, not code defects — see
+The suite is 98 pytest files, 954 tests (helpers/README.md's Test coverage & contracts
+section). One failure on a clean checkout is environmental, not a code defect — see
 [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for exactly
-which tests and why.
+which test and why. `phase_docs --write` must run any time `sec_overlay/phases.py`'s
+`PHASE_TABLE` changes (a rename, reorder, or added/removed phase): it rewrites the generated
+table in `SKILL.md`, `README.md`, `agents/README.md`, and `helpers/README.md`, and
+`tests/test_phase_docs.py` calls the same regeneration code inside `uv run pytest`, so a
+`PHASE_TABLE` change that skips `--write` fails the normal test run too, not just a manual
+`--check`.
 
 ## The stdlib-only rule
 
@@ -54,20 +61,22 @@ structure — they are how prompt↔code drift gets caught before it reaches a r
 ## The bench harness (dev-only, not part of an audit)
 
 `helpers/bench/` measures and locks detection quality; it is never invoked during a real scan.
-A labelled corpus (positives to find, negatives to stay silent on; `corpus_seed/` is seeded
-from real findings and is gitignored — see
-[running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run)) is scanned
-via a swappable adapter, judged, and scored for precision/recall by source and class plus an
-FP rate. Its **regression gate**: a `locked` finding that stops being detected fails the run.
+A labelled corpus (positives to find, negatives to stay silent on) is scanned via a swappable
+adapter, judged, and scored for precision/recall by source and class plus an FP rate. Its
+**regression gate**: a `locked` finding that stops being detected fails the run. `corpus_seed/`
+ships **committed** (public entries only — public-app advisories pinned to a commit, dep-CVE
+lockfiles, synthetic fixtures — never a confirmed vulnerability from private code), so this
+harness runs the same way locally and in CI; `.github/workflows/sec-overlay-tests.yml` runs it
+as a detection-regression gate on every pull request.
 
 ```bash
 python -m bench.run --corpus bench/corpus_seed --run-dir /tmp/bench --workspaces <dir>
 ```
 
-## The semgrep rules submodule
+## The vendored semgrep ruleset
 
-`helpers/rules/semgrep/` is a git submodule. Clone this repository with `--recurse-submodules`,
-or run `git submodule update --init --recursive` afterward — see
+`helpers/rules/semgrep/` is a **gitignored shallow clone**, not a git submodule:
+`git clone --depth 1 https://github.com/semgrep/semgrep-rules rules/semgrep` — see
 [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for the test
 that fails without it.
 
@@ -83,7 +92,7 @@ that has a *tracked* `README.md` — no skill-specific exception. Inside
 - [`helpers/README.md`](/plugins/sec-overlay/skills/sec-overlay/helpers/README.md) — the ~70
   Python modules grouped by job, the CLI-callable list, the finding schema contract.
 - [`references/README.md`](/plugins/sec-overlay/skills/sec-overlay/references/README.md) — the
-  rule book: the 12 prompt-constants blocks, schemas, crypto YAMLs.
+  rule book: the 16 prompt-constants blocks, schemas, crypto YAMLs.
 - Plus the nested folder READMEs one level deeper:
   `helpers/sec_overlay/README.md`, `helpers/tests/README.md`, `helpers/bench/README.md`,
   `helpers/rules/README.md`, `references/asvs/README.md`, `references/codeguard/README.md`,

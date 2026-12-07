@@ -80,6 +80,22 @@ though some of those paths are otherwise tracked in git. Both files are explicit
 the root README's Artifact inventory table and are not generated content — they are inputs to
 this process, not outputs of it.
 
+## The history digest: how an update run learns what changed
+
+An OpenWiki update run cannot read git history directly: while `.openwikiignore` has active
+rules, OpenWiki restricts the agent's shell to `pwd`, `git rev-parse HEAD`, and deleting its own
+plan file — `git log`/`git diff`/`git show` are refused. `scripts/openwiki-history-digest.sh`
+closes that gap: the `OpenWiki Update` workflow runs it as a step before invoking the agent, and
+it writes `.openwiki-history.md` at the repository root — one line per non-merge commit in the
+range since the baseline commit the wiki currently documents, newest first, plus the net list of
+changed files across that range (excluding `openwiki/` itself, which the agent inspects
+directly). It carries **no patches by design**: the digest routes the agent's attention to what
+changed and why, but the agent must still read the current version of every file it intends to
+document, never infer current behavior from a commit subject alone. The digest is capped (400
+commits / 400 changed files by default, `OPENWIKI_HISTORY_MAX_COMMITS` /
+`OPENWIKI_HISTORY_MAX_FILES`) and requires `jq`. Before a local `--update` run, run the script
+yourself (`./scripts/openwiki-history-digest.sh`); CI regenerates it automatically.
+
 ## Related pages
 
 - [Commit governance](../governance/hooks-and-commits.md) — the PR-required ruleset this

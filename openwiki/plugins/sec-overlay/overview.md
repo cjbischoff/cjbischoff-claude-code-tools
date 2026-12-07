@@ -7,12 +7,15 @@ tags: [sec-overlay, security-audit, architecture, invariants]
 
 # sec-overlay overview
 
-`sec-overlay` is the one plugin this marketplace distributes: a self-contained,
-**agentic security-audit harness**. Point it at a codebase and it finds *actually-exploitable*
-vulnerabilities, then hands a security engineer artifacts they can act on: a threat model,
-per-finding evidence, a SARIF file, a Markdown report, and a manual runtime-test plan. It calls
-binary tools directly (no other Claude Code skills or plugins) and **never executes the
-scanned code**.
+`sec-overlay` is one of three plugins this marketplace distributes (alongside
+[`plainspoken`](../plainspoken/overview.md) and [`readme-keeper`](../readme-keeper/overview.md)),
+and by far the largest: a self-contained, **agentic security-audit harness**. Point it at a
+codebase and it finds *actually-exploitable* vulnerabilities, then hands a security engineer
+artifacts they can act on: a threat model, per-finding evidence, a SARIF file, a Markdown
+report, and a manual runtime-test plan. It calls binary tools directly (no other Claude Code
+skills or plugins) and **never executes the scanned code** — except inside one narrow, opt-in
+`prove` phase (see [pipeline](pipeline.md#the-full-phase-order)), which runs target-derived code
+only out-of-tree and only to confirm a finding a human already has strong reason to suspect.
 
 The core idea, in the skill's own words: *run cheap mechanical tools to find candidates, use
 LLM agents to investigate whether each candidate is real, and never let an LLM's opinion alone
@@ -27,6 +30,7 @@ that govern every phase:
    later phase consumes, is battle-tested by an independent adversary before its output is
    handed forward. Findings use the false-positive ladder described in
    [agents](agents.md#the-pipeline-as-prompts) (critic + adversarial-validate); analysis/context
+<!-- openwiki: broken internal link [pipeline.md#the-phase-adversary-gate] heading anchor "the-phase-adversary-gate" does not exist in "pipeline.md". Fix the href or restore the target, then delete this comment. -->
    phases use the [phase-adversary gate](pipeline.md#the-phase-adversary-gate).
 2. **Create accurate context.** Repo docs, prior scans, recon, architecture, and threat model
    are verified against code and battle-tested before they drive anything. Inaccurate context
@@ -91,11 +95,16 @@ step. See [pipeline](pipeline.md) for the full phase-by-phase flow, and
 
 These hold everywhere and are enforced in code where possible, in prompts otherwise:
 
-1. **Never executes or modifies the reviewed source.** Static analysis only. Patches are
-   applied to a *throwaway copy* to verify them (see `verify.py` in [helpers](helpers.md))
-   — the repo's own files are never run or edited. See
-   [running an audit](running-an-audit.md#the-do-not-execute-the-target-invariant) for how this
-   holds end to end, including the red-team plan.
+1. **Never executes or modifies the reviewed source — with one named, opt-in exception.**
+   Static analysis only by default. Patches are applied to a *throwaway copy* to verify them
+   (see `verify.py` in [helpers](helpers.md)) — the repo's own files are never run or edited. The
+   one exception is the `prove` phase (`agents/prove.md` + `sec_overlay.prove`): it runs only
+   when `scan_options.prove_findings` is explicitly set true (absent by default, so a normal
+   audit never runs it), and every build/run happens out-of-tree under `ws.repro`, never against
+   the target's own working copy — see
+   [`docs/decisions/2026-08-31-prove-lane-execution.md`](/docs/decisions/2026-08-31-prove-lane-execution.md).
+   See [running an audit](running-an-audit.md#the-do-not-execute-the-target-invariant) for how
+   the rest of the invariant holds end to end, including the red-team plan.
 2. **Writes only its own sidecar.** All output lives in an in-repo, self-ignoring
    `<target>/.sec-overlay/<slug>/` directory (override the base with `$SEC_OVERLAY_HOME`, or the
    whole workspace with `--workspace`). A seeded `.sec-overlay/.gitignore` keeps output out of
@@ -117,17 +126,19 @@ Everything a security engineer receives lands in `<target>/.sec-overlay/<slug>/`
 | Path | Contents |
 |---|---|
 | `kb/scan-profile.json` | recon output: languages, frameworks, `attack_surface`, `sast_plan`, `subsystems` |
-| `kb/architecture.md` + `kb/entities/*.md` | components, data flows, trust boundaries |
-| `kb/THREAT_MODEL.md` | attacker profiles + the prioritized hunt list |
+| `kb/route-census.json` | code-derived route inventory, independent of recon's own output |
+| `architecture/arc42.md` + `architecture/container-diagram.mmd` | C4-style components, data flows, trust boundaries |
+| `threat-model/threat-model.md` + `threat-model/dfd.mmd` | attacker profiles, STRIDE findings, hunt list, data-flow diagram |
 | `kb/context.json` | the repo's own docs distilled, trust-tagged (`untrusted-doc` / `prior-scan`) |
 | `kb/graph.json` | the Tier-1/Tier-2 code graph (reachability substrate) |
-| `kb/gates/<phase>.json` | adversary verdict audit trail per gated phase |
+| `kb/gates/<phase>.json` | deterministic and adversary verdict audit trail per gated phase (`recall-gate`, `arch-gate`, `tm-gate`, `validate-fix`, `artifact-gate`, `artifact-consistency`, …) |
 | `kb/coverage-ledger.json` | surface-completeness ledger; blocks `complete` while gaps remain |
 | `kb/discovery-ledger.json` | investigate saturation state (waves, `terminal_reason`) |
 | `findings/<id>.json` | every finding, all statuses — evidence, reachability, CVSS, patch diff |
 | `report.sarif` | SARIF 2.1.0 (confirmed/fixed) |
 | `report.md` | human report, built from `finding-template.md`; links `redteam-plan.md` |
 | `redteam-plan.md` | manual runtime test plan — the engineer's follow-up |
+| `kb/prove.json` | opt-in `prove` phase output (see the invariants above) |
 | `state.json` | campaign state (pass number, pinned SHA, stages) |
 | `MEMORY.md`, `learnings/` | durable per-repo memory across runs |
 
