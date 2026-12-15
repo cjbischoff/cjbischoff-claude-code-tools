@@ -69,6 +69,24 @@ to this repository's governance:
   declares only `contents: write` and `pull-requests: write`, the minimum needed to open the
   update PR (see [security automation](security-automation.md#the-default-read-only-workflow-token)).
 
+## The history digest (`scripts/openwiki-history-digest.sh`)
+
+An **update** run cannot read git history directly: while `.openwikiignore` has active rules,
+OpenWiki restricts shell execution to `pwd`, `git rev-parse HEAD`, and deleting its own plan
+file — `git log`/`git diff`/`git show` are refused. `scripts/openwiki-history-digest.sh` closes
+that gap by writing `.openwiki-history.md` at the repository root *before* the OpenWiki agent
+runs: one line per non-merge commit in the range from the last documented `gitHead` to `HEAD`
+(newest first, capped at `OPENWIKI_HISTORY_MAX_COMMITS`, default 400) plus the net list of
+changed files across the range (capped at `OPENWIKI_HISTORY_MAX_FILES`, default 400, excluding
+`openwiki/` itself). It carries no patches by design — the update run reads it to learn **what**
+changed and **why** the commit subjects claim, then reads current source for what the code
+**does now**; a commit subject is a claim about intent, not proof of current behavior. The
+script requires `jq` and is itself part of `.github/workflows/openwiki-update.yml`'s job, which
+runs it automatically before invoking the update — a local `--update` run must run it by hand
+first (`./scripts/openwiki-history-digest.sh`). If `.openwiki-history.md` is absent (for
+example, on a local run that skipped this step), an update run falls back to comparing current
+source and tests against the existing wiki rather than inventing a change list.
+
 ## `openwiki/INSTRUCTIONS.md` and `.openwikiignore`
 
 `openwiki/INSTRUCTIONS.md` is the **user-authored wiki brief** this page's sibling pages were
@@ -79,6 +97,11 @@ vulnerable detector fixtures, local dogfooding/GSD notes, and generated scan art
 though some of those paths are otherwise tracked in git. Both files are explicitly listed in
 the root README's Artifact inventory table and are not generated content — they are inputs to
 this process, not outputs of it.
+
+Root `AGENTS.md` carries only the generated `<!-- OPENWIKI:START -->`/`<!-- OPENWIKI:END -->`
+pointer block that other OpenWiki-aware tooling discovers — it tells a coding agent that this
+`openwiki/` evidence index exists and is optional just-in-time context, not required startup
+reading. It is a small, separate file from the brief above and is not hand-edited either.
 
 ## Related pages
 

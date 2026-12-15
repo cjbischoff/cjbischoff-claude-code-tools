@@ -33,8 +33,10 @@ never calls `sec_overlay.state.begin_pass`, so it does not pin a SHA or advance 
 model described in [pipeline](pipeline.md#multi-pass-campaigns). It is the fast path to see
 output — **not** a real audit: no agents run, so there is no investigate gate ladder, no
 adversarial validation, and no `risk_score`. The bundled `rules/smoke.yaml` is a minimal
-ruleset; the semgrep-rules submodule (fuller semgrep coverage) is not part of the plugin — for
-a real audit, point `--config` (and the recon agent's `rulesets`) at your own semgrep ruleset.
+ruleset; the vendored `rules/semgrep/` clone (fuller semgrep coverage, gitignored, not part of
+the plugin — see [developing the skill](developing-the-skill.md#the-vendored-semgrep-rules-not-a-submodule))
+is not required for the smoke path — for a real audit, point `--config` (and the recon agent's
+`rulesets`) at your own semgrep ruleset.
 
 ## Full agentic audit
 
@@ -79,10 +81,13 @@ stated identically in `SKILL.md` and the skill's own [`CLAUDE.md`](/plugins/sec-
 
 ## Environment prerequisites for a full run
 
-A clean checkout is missing three things a full audit needs:
+A clean checkout is missing two things a full audit needs:
 
-1. **The semgrep rules submodule.** `rules/semgrep/` must be checked out:
-   `git submodule update --init --recursive`. Without it, semgrep has no rules and
+1. **The vendored semgrep rules.** `rules/semgrep/` is a gitignored plain clone (not a git
+   submodule — see
+   [developing the skill](developing-the-skill.md#the-vendored-semgrep-rules-not-a-submodule))
+   that must be seeded with `git clone --depth 1 https://github.com/semgrep/semgrep-rules
+   skills/sec-overlay/helpers/rules/semgrep`. Without it, semgrep has no rules and
    `test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` fails.
 2. **External tool binaries.** `uv run python -m sec_overlay.preflight` must show semgrep,
    codeql (+ language packs), ast-grep, osv-scanner present.
@@ -94,15 +99,15 @@ A clean checkout is missing three things a full audit needs:
    to seed it locally.
 
 **The two env-only failures on a clean checkout are environmental, not code defects** — do not
-"fix" them by committing the submodule contents or fabricating seed data:
+"fix" them by committing the vendored clone's contents or fabricating seed data:
 `tests/test_bench.py::test_seed_corpus_is_valid` (gitignored bench corpus) and
-`tests/test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` (excluded semgrep
-submodule). The skill `CLAUDE.md` §2 states this explicitly.
+`tests/test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` (missing vendored
+semgrep clone). The skill `CLAUDE.md` §2 states this explicitly.
 
 ## The do-not-execute-the-target invariant
 
-The harness never runs, builds, or modifies the code it is auditing. This holds at every phase
-that touches code:
+The harness reads the target and never runs it — with **one narrow, opt-in, documented
+exception** (the `prove` lane, below). Across all other phases:
 
 - **Static analysis only.** Every SAST backend (`sast.py`, `codeql.py`, `sca.py`, `secrets.py`)
   parses source or scans dependency manifests; none of them execute the target.
@@ -121,8 +126,33 @@ that touches code:
 - **The red-team plan is a document, not an action.** `agents/redteam.md` +
   `agents/redteam-adversary.md` + `sec_overlay.redteam` produce `redteam-plan.md`: a
   prioritization table, manual test directives with `$SHELL_VAR` payloads (never literal
-  secrets), and runtime-validation gaps — an *operator* runs these against a live system by
-  hand. **The harness itself never executes the target.**
+  secrets), and runtime-validation gaps — by default an *operator* runs these against a live
+  system by hand; the harness itself does not.
+
+### The `prove` lane — the one documented exception
+
+`docs/decisions/2026-08-31-prove-lane-execution.md` records the reversal: sec-overlay may
+execute target-derived code in exactly one opt-in phase, `prove` (`helpers/sec_overlay/prove.py`
++ `agents/prove.md`), and nowhere else. It runs only when the operator sets
+`scan_options.prove_findings: true` in `kb/scan-profile.json` — a default run dispatches no
+`prove` agent and writes no `kb/prove.json`. When enabled:
+
+- Every build and run happens under `{{WORKSPACE}}/repro`, **out of the target tree** — never
+  inside `{{TARGET}}`, no writes into it, no network egress (the only oracle is an in-band
+  stdlib loopback HTTP collector).
+- Only auto-confirmable classes with a wrapper-decidable oracle promote automatically (`ssrf`,
+  `cmdi`, `path-traversal`, `deserialization`, `expr-eval-rce`); `sqli` and `authz` route to a
+  human-run harness instead, because their oracles need a provisioned backend.
+- A reproduction-only confirmation leaves `receipt_tier` null and sets `runtime_disposition` to
+  `static-settled` — it bypasses the Tier-1 mechanical tool-receipt requirement by design (an
+  *observed effect* substitutes for a tool receipt), which is why the decision record calls this
+  trade-off out explicitly rather than treating it as free.
+- There is no process sandbox or network namespace on darwin; containment is structural (the
+  out-of-tree build root) and the prompt's hard rules, not an OS-level boundary.
+
+Every other phase in [pipeline](pipeline.md) remains read-only. If you are evaluating whether a
+change could let the harness touch a live system, `prove.py` and `agents/prove.md` are the only
+two files where that is ever intentional.
 
 ## Related pages
 

@@ -7,8 +7,10 @@ tags: [sec-overlay, security-audit, architecture, invariants]
 
 # sec-overlay overview
 
-`sec-overlay` is the one plugin this marketplace distributes: a self-contained,
-**agentic security-audit harness**. Point it at a codebase and it finds *actually-exploitable*
+`sec-overlay` is the largest of the three plugins this marketplace distributes (see
+[plainspoken](../plainspoken/overview.md) and [readme-keeper](../readme-keeper/overview.md) for
+the other two): a self-contained, **agentic security-audit harness**. Point it at a codebase and
+it finds *actually-exploitable*
 vulnerabilities, then hands a security engineer artifacts they can act on: a threat model,
 per-finding evidence, a SARIF file, a Markdown report, and a manual runtime-test plan. It calls
 binary tools directly (no other Claude Code skills or plugins) and **never executes the
@@ -52,7 +54,7 @@ flowchart TB
             R1["prompt-constants, attack-classes,<br/>schemas, crypto policy, hunting guides"]
         end
         subgraph AG["agents/ - the JUDGEMENT"]
-            A1["~30 LLM prompts:<br/>producer (sonnet) vs adversary (opus)"]
+            A1["~36 LLM prompts:<br/>producer (sonnet) vs adversary (opus)"]
         end
         subgraph HP["helpers/ - the MACHINE"]
             H1["~70 stdlib-only Python modules:<br/>run SAST, enforce gates, write reports"]
@@ -91,11 +93,13 @@ step. See [pipeline](pipeline.md) for the full phase-by-phase flow, and
 
 These hold everywhere and are enforced in code where possible, in prompts otherwise:
 
-1. **Never executes or modifies the reviewed source.** Static analysis only. Patches are
-   applied to a *throwaway copy* to verify them (see `verify.py` in [helpers](helpers.md))
-   — the repo's own files are never run or edited. See
+1. **Never executes or modifies the reviewed source, with one opt-in exception.** Static
+   analysis only everywhere else. Patches are applied to a *throwaway copy* to verify them (see
+   `verify.py` in [helpers](helpers.md)) — the repo's own files are never run or edited. The one
+   documented exception is the `prove` lane, off by default, which may build and run
+   target-derived code strictly out-of-tree. See
    [running an audit](running-an-audit.md#the-do-not-execute-the-target-invariant) for how this
-   holds end to end, including the red-team plan.
+   holds end to end, including the red-team plan and the `prove` exception.
 2. **Writes only its own sidecar.** All output lives in an in-repo, self-ignoring
    `<target>/.sec-overlay/<slug>/` directory (override the base with `$SEC_OVERLAY_HOME`, or the
    whole workspace with `--workspace`). A seeded `.sec-overlay/.gitignore` keeps output out of
@@ -117,13 +121,16 @@ Everything a security engineer receives lands in `<target>/.sec-overlay/<slug>/`
 | Path | Contents |
 |---|---|
 | `kb/scan-profile.json` | recon output: languages, frameworks, `attack_surface`, `sast_plan`, `subsystems` |
-| `kb/architecture.md` + `kb/entities/*.md` | components, data flows, trust boundaries |
-| `kb/THREAT_MODEL.md` | attacker profiles + the prioritized hunt list |
+| `kb/route-census.json` | code-derived route inventory, independent of recon's own output |
+| `architecture/` (`context-diagram.mmd`, `container-diagram.mmd`, `component-diagram-*.mmd`, `runtime-view/`, `arc42.md`) | the C4 + arc42 architecture tree — replaces the older flat `kb/architecture.md` + `kb/entities/*.md` shape; `arc42.md`'s Building Block View section is what later phases read instead of entity files |
+| `threat-model/` (`dfd.mmd`, `attack-sequences/`, `threat-model.md`) | the DFD + STRIDE threat-model tree — `dfd.mmd` derives from `architecture/container-diagram.mmd`, never redrawn; replaces the older flat `kb/THREAT_MODEL.md` |
 | `kb/context.json` | the repo's own docs distilled, trust-tagged (`untrusted-doc` / `prior-scan`) |
 | `kb/graph.json` | the Tier-1/Tier-2 code graph (reachability substrate) |
 | `kb/gates/<phase>.json` | adversary verdict audit trail per gated phase |
 | `kb/coverage-ledger.json` | surface-completeness ledger; blocks `complete` while gaps remain |
 | `kb/discovery-ledger.json` | investigate saturation state (waves, `terminal_reason`) |
+| `kb/tuning/round_k/` | optional adaptive-tuning rounds' generated rules + `exclusions.json` |
+| `kb/prove.json` | opt-in `prove` lane output — reproduction attempts, only when `scan_options.prove_findings` is set |
 | `findings/<id>.json` | every finding, all statuses — evidence, reachability, CVSS, patch diff |
 | `report.sarif` | SARIF 2.1.0 (confirmed/fixed) |
 | `report.md` | human report, built from `finding-template.md`; links `redteam-plan.md` |

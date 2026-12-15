@@ -80,24 +80,37 @@ SHA with the human-readable version in a trailing comment, e.g.:
 uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 ```
 
-This appears in both `dependency-review.yml` and `.github/workflows/openwiki-update.yml` (see
-[OpenWiki refresh](openwiki-refresh.md)). Pinning to a SHA rather than a mutable tag (`@v7`)
-means a compromised or force-pushed tag on the upstream Action cannot silently change what runs
-in this repository's CI — the only way to update is a new commit that changes the SHA, which
-Dependabot's `github-actions` stream (above) proposes automatically. CodeRabbit's
-`.github/workflows/**` path instruction (see [code review](../governance/code-review.md)) also
-checks this on every PR that touches a workflow file.
+This appears in `dependency-review.yml`, `.github/workflows/openwiki-update.yml` (see
+[OpenWiki refresh](openwiki-refresh.md)), and each plugin's test workflow (below). Pinning to a
+SHA rather than a mutable tag (`@v7`) means a compromised or force-pushed tag on the upstream
+Action cannot silently change what runs in this repository's CI — the only way to update is a
+new commit that changes the SHA, which Dependabot's `github-actions` stream (above) proposes
+automatically. CodeRabbit's `.github/workflows/**` path instruction (see
+[code review](../governance/code-review.md)) also checks this on every PR that touches a
+workflow file.
+
+## Per-plugin test gates
+
+Each plugin has its own pull-request test workflow, scoped by `paths:` to that plugin's
+directory plus the workflow file itself: `sec-overlay-tests.yml` (pytest plus an offline
+detection-regression gate that smoke-scans committed fixtures and asserts the two `locked`
+seed-corpus entries stay detected), `plainspoken-tests.yml`, and `readme-keeper-tests.yml`
+(each: `uv run --with pytest pytest -q` for that plugin). All three follow the same hardening
+pattern as the other workflows on this page: only a SHA-pinned, GitHub-owned
+`actions/checkout` (with `persist-credentials: false`), `permissions: contents: read`, and a
+`concurrency` group keyed on the workflow name and ref so overlapping pushes cancel the stale
+run rather than racing.
 
 ## The default read-only workflow token
 
-Both workflows declare `permissions` explicitly rather than relying on the default:
-`dependency-review.yml` uses `permissions: contents: read` — it only needs to check out code
-and read manifests. `openwiki-update.yml` needs to open a pull request, so it declares the
-narrower elevated grant its job actually needs (`contents: write`, `pull-requests: write`) at
-the job level rather than repository-wide, and otherwise defaults to `permissions: {}` at the
-workflow level. This least-privilege pattern — read-only unless a job specifically needs to
-write — limits what a compromised or buggy workflow step could do even if it were tricked into
-running attacker-controlled code.
+Every workflow declares `permissions` explicitly rather than relying on the default:
+`dependency-review.yml` and the three plugin test workflows use `permissions: contents: read` —
+they only need to check out code and read manifests (or run tests). `openwiki-update.yml` needs
+to open a pull request, so it declares the narrower elevated grant its job actually needs
+(`contents: write`, `pull-requests: write`) at the job level rather than repository-wide, and
+otherwise defaults to `permissions: {}` at the workflow level. This least-privilege pattern —
+read-only unless a job specifically needs to write — limits what a compromised or buggy workflow
+step could do even if it were tricked into running attacker-controlled code.
 
 ## Related pages
 

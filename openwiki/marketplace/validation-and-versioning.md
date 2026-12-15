@@ -20,8 +20,8 @@ from the repository root. This is the Claude Code CLI's own manifest validator �
 correctness (valid JSON, required fields present, a marketplace entry existing for each plugin
 directory). The root [`README.md`](/README.md) lists this as the first Development command,
 and the root [`CLAUDE.md`](/CLAUDE.md) Desired outcome states plainly: "Each plugin passes
-`claude plugin validate .` before release." As of this writing the repository's Status section
-records that "plugin and marketplace manifests validate."
+`claude plugin validate .` before release." The root README no longer carries a status log;
+`CHANGELOG.md` and each plugin's own `version` field are the current source of what shipped.
 
 CodeRabbit's `**/.claude-plugin/*.json` path instruction (see
 [code review](../governance/code-review.md)) performs a lighter-weight version of the same
@@ -54,12 +54,17 @@ The edit lands in `plugins/<name>/.claude-plugin/plugin.json`'s `version` field,
 commit as the shipping-file change. `marketplace.json` never needs an edit for this — it does
 not pin plugin versions.
 
-As a concrete example of the rule being applied: the plugin's `plugin.json` currently reads
-`"version": "0.2.0"`. The root README's Status section explains the jump from the prior
-`0.1.1` governance release: "Plugin versions bump automatically on shipping-file changes
-(Conventional-Commits semver); this review-improvements release ships sec-overlay as 0.2.0,
-above the 0.1.1 governance release on `main`" — a `feat`-driven minor bump accumulated across
-that branch's shipping-file changes.
+As a concrete example of the rule being applied: `sec-overlay`'s `plugin.json` currently reads
+`"version": "2.8.29"` — the cumulative result of applying this bump on every shipping-file
+commit across many feature/fix branches since the plugin's initial release; `CHANGELOG.md`'s
+`## <version>` headings are the record of what each bump shipped, not a restated status log.
+
+**First-release exemption.** A brand-new plugin has no installed users to protect until its
+first merge to `main`, so the bump rule is suspended for that plugin's scaffolding branch: every
+commit on the branch keeps `version: "0.1.0"`, and the plugin's `CHANGELOG.md` accumulates one
+growing `0.1.0` entry instead of bumping per commit. Both `plainspoken` and `readme-keeper`
+document this ruling in their own `CLAUDE.md` "Versioning note" section; the normal per-commit
+bump rule applies to every commit from the first merge onward.
 
 ## Where this rule is (and is not) enforced — important nuance
 

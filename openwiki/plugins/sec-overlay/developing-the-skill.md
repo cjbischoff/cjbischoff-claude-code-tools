@@ -21,8 +21,8 @@ uv run ty check                                    # static types
 uv run python -m sec_overlay.preflight             # tool availability
 ```
 
-The suite is 81 pytest files, 595 tests (helpers/README.md's Test coverage & contracts
-section). Two failures on a clean checkout are environmental, not code defects — see
+The suite is 145 pytest files under `helpers/tests/`. Two failures on a clean checkout are
+environmental, not code defects — see
 [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for exactly
 which tests and why.
 
@@ -64,12 +64,21 @@ FP rate. Its **regression gate**: a `locked` finding that stops being detected f
 python -m bench.run --corpus bench/corpus_seed --run-dir /tmp/bench --workspaces <dir>
 ```
 
-## The semgrep rules submodule
+## The vendored semgrep rules (not a submodule)
 
-`helpers/rules/semgrep/` is a git submodule. Clone this repository with `--recurse-submodules`,
-or run `git submodule update --init --recursive` afterward — see
+`helpers/rules/semgrep/` is a **gitignored, plain shallow clone** of `semgrep/semgrep-rules` —
+not a git submodule; there is no `.gitmodules` entry. Seed it with:
+
+```bash
+git clone --depth 1 https://github.com/semgrep/semgrep-rules skills/sec-overlay/helpers/rules/semgrep
+```
+
+(`preflight.py` prints this exact command when the directory is missing.) First-party rules —
+such as the `rules/absence/` pack (absence-of-safe-option checks, e.g. a `rego.New(...)` call
+missing `rego.Capabilities(...)`) — must never be placed under `rules/semgrep/`: that directory
+is recreated from the clone and anything placed there is never committed. See
 [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for the test
-that fails without it.
+that fails without the vendored clone.
 
 ## The folder-README-tracks-code rule, inside this skill
 
@@ -83,7 +92,7 @@ that has a *tracked* `README.md` — no skill-specific exception. Inside
 - [`helpers/README.md`](/plugins/sec-overlay/skills/sec-overlay/helpers/README.md) — the ~70
   Python modules grouped by job, the CLI-callable list, the finding schema contract.
 - [`references/README.md`](/plugins/sec-overlay/skills/sec-overlay/references/README.md) — the
-  rule book: the 12 prompt-constants blocks, schemas, crypto YAMLs.
+  rule book: the 16 prompt-constants blocks, schemas, crypto YAMLs.
 - Plus the nested folder READMEs one level deeper:
   `helpers/sec_overlay/README.md`, `helpers/tests/README.md`, `helpers/bench/README.md`,
   `helpers/rules/README.md`, `references/asvs/README.md`, `references/codeguard/README.md`,
