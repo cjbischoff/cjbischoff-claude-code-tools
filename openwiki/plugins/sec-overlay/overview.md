@@ -52,10 +52,10 @@ flowchart TB
             R1["prompt-constants, attack-classes,<br/>schemas, crypto policy, hunting guides"]
         end
         subgraph AG["agents/ - the JUDGEMENT"]
-            A1["~30 LLM prompts:<br/>producer (sonnet) vs adversary (opus)"]
+            A1["~40 LLM prompts:<br/>producer (sonnet) vs adversary (opus)"]
         end
         subgraph HP["helpers/ - the MACHINE"]
-            H1["~70 stdlib-only Python modules:<br/>run SAST, enforce gates, write reports"]
+            H1["~100 stdlib-only Python modules:<br/>run SAST, enforce gates, write reports"]
         end
     end
     TARGET[("target codebase<br/>read-only")]
@@ -127,12 +127,13 @@ Everything a security engineer receives lands in `<target>/.sec-overlay/<slug>/`
 | `findings/<id>.json` | every finding, all statuses — evidence, reachability, CVSS, patch diff |
 | `report.sarif` | SARIF 2.1.0 (confirmed/fixed) |
 | `report.md` | human report, built from `finding-template.md`; links `redteam-plan.md` |
+| `kb/gates/artifact-gate.json`, `kb/gates/artifact-review.json` | the terminal self-check + opus adversary verdict on the finished report (see [pipeline](pipeline.md#new-in-this-phase-order-route-census-recall-gate-trace-and-the-terminal-gate-chain)) |
 | `redteam-plan.md` | manual runtime test plan — the engineer's follow-up |
 | `state.json` | campaign state (pass number, pinned SHA, stages) |
 | `MEMORY.md`, `learnings/` | durable per-repo memory across runs |
 
 This layout is the `Workspace` dataclass's contract (`helpers/sec_overlay/workspace.py`,
-described in [helpers](helpers.md)) and the skill `CLAUDE.md`'s §5.
+described in [helpers](helpers.md)) and the skill `CLAUDE.md`'s §4 ("Workspace artifacts").
 
 ## Related pages
 

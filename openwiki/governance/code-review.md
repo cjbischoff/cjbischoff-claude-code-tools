@@ -66,6 +66,15 @@ The PR title check (also `warning` mode) requires the same Conventional Commit f
 `commit-msg-check.sh` hook. `issue_assessment` is explicitly turned `off`: "This repo does not
 track work in issues."
 
+**Known drift:** `readme-and-changelog-updated`'s instructions still describe the single-root
+"update both `README.md` and `CHANGELOG.md`" rule. `scripts/hooks/pre-commit-check.sh` — the
+actual pre-commit gate — has since moved to per-plugin routing (see
+[commit governance](hooks-and-commits.md#the-doc-update-guard-pre-commit-checksh)): a commit
+confined to one `plugins/<name>/` only needs that plugin's own `CHANGELOG.md`, not the root
+files. Until `.coderabbit.yaml` is updated to match, expect this CodeRabbit check to warn on a
+correctly plugin-scoped commit; the hook (which actually runs locally and in the pre-commit
+stage) is the authoritative behavior per this wiki's source-precedence rule.
+
 ## Path filters and per-area review instructions
 
 Seeded detector fixtures under `**/fixtures/**` and `**/fixtures_struct/**` are excluded from

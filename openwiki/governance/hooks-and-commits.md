@@ -49,36 +49,49 @@ unconventional header is rejected, and — the exact 50-character boundary —
 ## The doc-update guard (`pre-commit-check.sh`)
 
 `scripts/hooks/pre-commit-check.sh` is the single script that enforces the rest of commit
-governance. It runs on every `pre-commit` and does four things, in order:
+governance. It runs on every `pre-commit` and does these checks, in order:
 
 1. **Blocks direct commits to `main`.** `git rev-parse --abbrev-ref HEAD` is checked first;
    if the current branch is `main`, the hook exits 1 immediately with a message to branch
    instead. This is the local backstop for the rule; the
    [GitHub ruleset on `main`](#the-github-ruleset-on-main) below is the server-side one.
-2. **Requires `README.md` and `CHANGELOG.md` on any non-doc change.** If the staged file set
-   contains anything other than `README.md`/`CHANGELOG.md`, both of those files must also be
-   staged, or the commit is rejected. This mirrors root `README.md`'s Governance rule: "Every
-   commit that changes tracked files updates `README.md` and `CHANGELOG.md` (Common Changelog
-   format) in the same commit."
-3. **A hard-coded check for the three Directory Guide folders** (`plugins`, `scripts`, `docs`):
-   if a staged file lives under one of these and that folder's own `README.md` is not also
-   staged, the commit is rejected naming the folder. This is a "stricter, redundant-but-harmless
-   special case" per `scripts/README.md` — it duplicates the general rule below for exactly the
-   three folders listed in the root README's Directory Guide table.
+2. **Routes the changelog/README requirement by scope**, now that this marketplace ships three
+   plugins. The hook splits staged non-doc files (excluding bare `README.md`/`CHANGELOG.md`)
+   into **repo-level** files and **plugin-internal** files (anything under `plugins/<name>/`):
+   - If any repo-level file is staged, both the root `README.md` and root `CHANGELOG.md` must
+     also be staged — this is the old single-root rule, now scoped to changes outside
+     `plugins/`.
+   - For every distinct plugin name touched (`plugins/<name>/...`), that plugin's own
+     `plugins/<name>/CHANGELOG.md` must also be staged — a commit touching only
+     `plugins/sec-overlay/` no longer needs the root README/CHANGELOG at all.
+   - A commit that mixes repo-level and plugin-internal files satisfies both requirements.
+3. **The `scripts`/`docs` Directory Guide check.** If a staged file lives under `scripts/` or
+   `docs/` and that folder's own `README.md` is not also staged, the commit is rejected naming
+   the folder. `plugins/` is **deliberately excluded** from this hard-coded check — the
+   per-plugin changelog routing above and the generalized per-folder rule below already cover
+   it, so a single `plugins/README.md` trigger for every plugin change would be redundant.
 4. **The generalized per-folder rule.** For every staged file, the hook resolves its immediate
    directory and checks whether that directory has a *tracked* `README.md` (via
    `git ls-files --error-unmatch`). If it does, that `README.md` must also be staged, or the
    commit is rejected naming the specific file and folder. A folder with no tracked `README.md`
-   is simply not gated. This generalized rule is what actually enforces the "docs track code"
-   requirement for every nested folder inside the sec-overlay skill — see
+   is simply not gated. A plugin-root `CHANGELOG.md` is explicitly exempt from this rule (the
+   per-plugin changelog loop above already gates it; requiring the plugin's `README.md` too
+   would make a changelog-only plugin commit impossible). This generalized rule is what actually
+   enforces the "docs track code" requirement for every nested folder inside each plugin — see
    [developing the skill](../plugins/sec-overlay/developing-the-skill.md) for the full list of
-   folder READMEs this reaches.
+   folder READMEs this reaches inside sec-overlay.
 
-`scripts/hooks/test-pre-commit-check.sh` proves this behavior with three cases, each run inside
-a disposable temporary git repository (cleaned up via an `EXIT` trap): a change to a folder's
-file without restaging that folder's `README.md` blocks (exit 1); the same change with the
-`README.md` restaged passes (exit 0); and a change inside a folder that has no tracked
-`README.md` is not gated at all (exit 0).
+Scope classification runs through a `safe_grep` helper that fails the hook **closed** on a real
+`grep` error (exit status greater than 1) rather than treating it as an empty no-match result,
+and plugin names are read through a quoted `while read` loop so a name containing whitespace or
+glob characters cannot split or expand unexpectedly.
+
+`scripts/hooks/test-pre-commit-check.sh` proves this behavior across disposable temporary git
+repositories (cleaned up via an `EXIT` trap), covering: a repo-level change without the root
+README/CHANGELOG blocks; the same change with both restaged passes; a plugin-only change without
+that plugin's `CHANGELOG.md` blocks; the same change with the plugin `CHANGELOG.md` staged
+passes without touching the root docs; a change inside a folder with no tracked `README.md` is
+not gated at all; and a changelog-only plugin commit passes without its `README.md`.
 
 ## Wiring: prek
 

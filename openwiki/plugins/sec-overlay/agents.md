@@ -54,15 +54,18 @@ Read top to bottom — this is the order the orchestrator spawns them (see
 | Analysis | `architecture.md` | sonnet | components/data-flows/trust-boundaries → `kb/architecture.md` |
 | Analysis | `threat-model.md` | sonnet | attacker profiles + hunt list → `kb/THREAT_MODEL.md` |
 | Analysis (each of the three) | `phase-adversary.md` | opus | re-derives each claim from code; verdicts → `kb/gates/<phase>.json` |
+| Recall (recon only) | `recall-adversary.md` | opus, fresh context | runs after `phase-adversary.md` on recon; checks the route census/dependency-sink catalog against `kb/route-census.json`, surfacing recall-only gaps the phase-adversary's count-invariant verdict table cannot represent |
 | Investigate | `investigate.md` + `classes/<cls>.md` | sonnet, parallel per class | walks the [gate ladder](#the-investigate-gate-ladder) → `raw`/`rejected` |
 | FP ladder | `critic.md` | sonnet | production-viability filter (reject debug-only/dead/test-fixture code); demotes on doubt, never hard-rejects |
 | FP ladder | `judge.md` | cheap, no tools | severity-inflation adjudicator; uphold / downgrade / flag |
 | FP ladder | `validate.md` | opus, different family | assumes every finding is wrong and tries to refute it; survival = `confirmed` |
+| Red team | `trace.md` | opus | backward-traces each confirmed sink to an entry point; sets `reachability` |
 | Patch | `patch.md` | opus | proposes a minimal diff into `patch_diff`, applied only to a throwaway copy |
 | Patch | `validate-fix.md` | opus, two personas | security-architect + penetration-tester independently check the patch; `no_new_vulnerabilities` regression is non-waivable |
-| Red team | `trace.md` | opus | backward-traces each confirmed sink to an entry point; sets `reachability` |
 | Red team | `redteam.md` | sonnet | splits confirmed findings into `static-settled` vs `needs-runtime`; writes `runtime_test` |
 | Red team | `redteam-adversary.md` | opus | strips settleable-from-source or payload-mismatched items |
+| Prove (opt-in) | `prove.md` | opus | out-of-tree reproduction for auto-confirmable classes (`ssrf`, `cmdi`, `path-traversal`, `deserialization`, `expr-eval-rce`); only runs when `scan_options.prove_findings` is true |
+| Artifact review | `artifact-review.md` | opus, different family | final adversary over the rendered report: claim-to-evidence, impact honesty, red-team coverage; read-mostly, can only demote/weaken, never delete a receipt-backed finding |
 | Postflight | `postflight.md` | sonnet | durable security-profile notes to `kb/prior_context.json` |
 
 **`judge` and `validate` must never run concurrently against the same finding file** — the last
@@ -73,11 +76,33 @@ judge, wait for its writes to persist, then dispatch validate), not by code.
 
 | Prompt | Role |
 |---|---|
-| `factcheck.md` | fresh-context re-verification of a finding's citations/scope/severity against source (catches drift) |
 | `variant-hunt.md` | amplifies one confirmed finding into its family: enqueues sibling call sites as new candidates |
 | `bugchain.md` | looks across the confirmed set for chains — individually low findings that compose into a critical |
 | `tune-config.md` | optional ratcheted loop (≤3 rounds): authors targeted semgrep rules for uncovered classes |
 | `correlate-combiner.md` + `cross-repo-adversary.md` | cross-repo: see [Cross-repo correlation](cross-repo-correlation.md) — these gate correlation *verdicts*, not per-repo findings, and carry the same producer/adversary pattern applied to a joined multi-repo artifact rather than a single finding |
+
+> The `factcheck.md` agent and its phase were **deleted** (REQ-42) because the phase was
+> unreachable in practice; see
+> [`docs/decisions/2026-09-01-sec-overlay-major-version-bump.md`](/docs/decisions/2026-09-01-sec-overlay-major-version-bump.md)
+> for why removing it was a breaking (major-version) change. Do not reintroduce a prompt by that
+> name without re-reading that decision.
+
+### Diff-scoped review mode agents (separate from the full-audit pipeline above)
+
+`sec_overlay.cli review` ([running an audit](running-an-audit.md#diff-scoped-review-review))
+drives a different, lighter three-agent loop over one changed file at a time, rather than the
+28-phase pipeline above:
+
+| Prompt | Model | Job |
+|---|---|---|
+| `review-plan.md` | sonnet | advisory-only: for a large file's diff, emits a severity-ordered list of where the next pass should look hardest — never files a finding itself |
+| `review-file.md` | sonnet | reviews one file's diff against the resolved rule layer; returns findings the deterministic gate chain then filters |
+| `review-filter.md` | sonnet | the **retract-only** reflection pass: reads a file's kept findings (no severity/category) and may approve all or retract specific ones; `PROTECTED_SUBJECT_CLASSES` is a hardcoded veto no verdict can override |
+
+`sec_overlay.review_agent.parse_review_response` is the only parser for a `review-file` return;
+the skill never interprets a subagent's text itself. See
+[Pipeline — diff-scoped review](pipeline.md#a-separate-audit-mode-diff-scoped-review) for how
+this loop fits alongside the full audit.
 
 ## The investigate gate ladder
 
@@ -106,11 +131,11 @@ the agent does not re-raise a known false positive.
 
 ## `classes/` — CWE-class extension prompts
 
-Eleven small prompts under
+Thirteen small prompts under
 [`agents/classes/`](/plugins/sec-overlay/skills/sec-overlay/agents/classes/) — `injection`,
-`ssrf`, `authz`, `authn`, `crypto`, `config`, `business-logic`, `prompt-injection`,
-`context-bleed`, `excessive-agency`, `resource` — each appended to `investigate.md` /
-`patch.md` for that class, supplying:
+`ssrf`, `ssti`, `authz`, `authn`, `crypto`, `config`, `business-logic`, `prompt-injection`,
+`context-bleed`, `excessive-agency`, `resource`, `expr-eval-rce` — each appended to
+`investigate.md` / `patch.md` for that class, supplying:
 
 1. **Canonical fix shape** (e.g. injection → parameterized query; crypto → AEAD or slow KDF).
 2. **Discrimination boundary** — an explicit IS/IS-NOT so a finding routes to exactly one class
@@ -136,12 +161,13 @@ rule.
 | `{{ROUND}}` | tuning iteration number (tune-config) |
 
 Every agent wraps untrusted repo text in the trust envelope and imports the
-[`references/prompt-constants.md`](references.md#prompt-constantsmd--the-constitution) blocks.
+[`references/prompt-constants.md`](references.md#prompt-constantsmd--the-constitution) blocks
+(sixteen blocks as of this writing, not twelve — see [references](references.md#prompt-constantsmd--the-constitution)).
 Agents most prone to cross-phase field writes (`investigate.md`, `critic.md`, `validate.md`,
 `trace.md`, `patch.md`, `validate-fix.md`, `redteam.md`, `context-ingest.md`,
-`context-adversary.md`, `phase-adversary.md`, plus `architecture.md`/`threat-model.md` as
-readers) import `FIELD_OWNERSHIP` to enforce that each `Finding` field is owned by exactly one
-phase.
+`context-adversary.md`, `phase-adversary.md`, `prove.md`, `artifact-review.md`, plus
+`architecture.md`/`threat-model.md` as readers) import `FIELD_OWNERSHIP` to enforce that each
+`Finding` field is owned by exactly one phase.
 
 ## Editing rules
 

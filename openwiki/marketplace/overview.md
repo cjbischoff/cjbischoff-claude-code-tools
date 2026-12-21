@@ -9,9 +9,14 @@ tags: [marketplace, claude-plugin, manifest, plugin-layout]
 
 This repository is a **Claude Code plugin marketplace**: a distribution point for personal
 Claude Code plugins, not an application with a runtime, HTTP API, or database. The unit that
-Claude Code installs is a **plugin directory** under [`plugins/`](../../plugins/README.md) — for
-this repository, that is a single plugin, `sec-overlay` (see
-[sec-overlay overview](../plugins/sec-overlay/overview.md)).
+Claude Code installs is a **plugin directory** under [`plugins/`](../../plugins/README.md). This
+repository distributes three plugins:
+
+| Plugin | What it does | Page |
+|---|---|---|
+| `sec-overlay` | Agentic security-audit harness: runs SAST, investigates candidates with multi-agent gates, emits SARIF + Markdown reports | [sec-overlay overview](../plugins/sec-overlay/overview.md) |
+| `plainspoken` | Draft, rewrite, review, deep-review, brief, and lint prose so it reads as specific and the writer's own, without inventing facts | [plainspoken overview](../plugins/plainspoken.md) |
+| `readme-keeper` | Write a README from the code, keep it true with marker-based updates, check it offline for drift, and review it | [readme-keeper overview](../plugins/readme-keeper.md) |
 
 ## The marketplace manifest
 
@@ -20,28 +25,34 @@ this repository, that is a single plugin, `sec-overlay` (see
 - `name` — the marketplace id, `cjbischoff-claude-code-tools`, matching the repo name.
 - `owner.name` — the marketplace owner (`Christopher Bischoff`).
 - `metadata.description` — a one-line description shown to a user browsing marketplaces.
-- `plugins` — an array with one entry per distributed plugin. Each entry has:
+- `plugins` — an array with one entry per distributed plugin (currently three, one per row
+  above). Each entry has:
   - `name` — must equal the plugin directory name under `plugins/` and the plugin's own
     `name` field in its `plugin.json` (`plugins/README.md`'s naming convention).
   - `source` — a relative path to the plugin directory, e.g. `./plugins/sec-overlay`.
   - `description` — shown alongside the plugin in marketplace listings.
 
-Today the array has exactly one entry, `sec-overlay`, sourced from `./plugins/sec-overlay`.
-Adding a second plugin means adding both a new `plugins/<name>/` directory and a matching
+Adding another plugin means adding both a new `plugins/<name>/` directory and a matching
 entry here — CodeRabbit's `**/.claude-plugin/*.json` path instruction (see
 [code review](../governance/code-review.md)) checks that every plugin directory has a
-marketplace entry.
+marketplace entry. The root [`CLAUDE.md`](/CLAUDE.md) "New plugin" section describes the
+supported path for this: copy [`docs/templates/plugin/`](/docs/templates/plugin/) to
+`plugins/<name>/`, replace every `{{PLACEHOLDER}}` marker, register the plugin here, run
+`claude plugin validate .`, and write the first `CHANGELOG.md` entry at `0.1.0`. `plainspoken`
+and `readme-keeper` were both added this way.
 
 ## Installing from this marketplace
 
 ```
 /plugin marketplace add cjbischoff/cjbischoff-claude-code-tools
 /plugin install sec-overlay@cjbischoff-claude-code-tools
+/plugin install plainspoken@cjbischoff-claude-code-tools
+/plugin install readme-keeper@cjbischoff-claude-code-tools
 ```
 
 The first command registers this repository as a marketplace source (Claude Code reads
-`.claude-plugin/marketplace.json`); the second installs the named plugin from it. This is the
-literal install path documented in the root [`README.md`](/README.md).
+`.claude-plugin/marketplace.json`); each `install` line installs one named plugin from it. This
+is the literal install path documented in the root [`README.md`](/README.md).
 
 ## Plugin directory layout and the plugin manifest
 
@@ -66,18 +77,21 @@ plugins/sec-overlay/
 {
   "name": "sec-overlay",
   "description": "Agentic security-audit harness: runs SAST, investigates candidates with multi-agent gates, and emits SARIF + Markdown reports.",
-  "version": "0.2.0",
+  "version": "2.8.29",
   "author": { "name": "Christopher Bischoff" }
 }
 ```
+
+(`plainspoken` and `readme-keeper` carry the same manifest shape, each with its own `version` —
+see [plainspoken](../plugins/plainspoken.md) and [readme-keeper](../plugins/readme-keeper.md).)
 
 - `name` must match the marketplace entry's `name` and the plugin's own directory name.
 - `version` is a plain semver string. It is bumped automatically on shipping-file changes — see
   [validation and versioning](validation-and-versioning.md) for the exact rule and where it is
   (and is not) enforced.
-- The manifest declares **no `components` field**. Per the root README's Decisions section,
-  this is intentional: Claude Code's default behavior is to scan the plugin's `skills/`
-  directory for skills automatically ("the default `skills/` directory scan handles
+- The manifest declares **no `components` field**. Per the root `CLAUDE.md`'s Decisions
+  section, this is intentional: Claude Code's default behavior is to scan the plugin's
+  `skills/` directory for skills automatically ("the default `skills/` directory scan handles
   discovery, strict mode stays at its default (`true`)"). There is nothing else to wire up —
   every subdirectory under `skills/` that contains a `SKILL.md` is a discoverable skill.
 
@@ -85,7 +99,7 @@ plugins/sec-overlay/
 
 When Claude Code installs a plugin, **only that plugin's own directory is copied to the
 plugin cache** — nothing else in the marketplace repository ships with it. This has two
-concrete consequences documented in the root [`CLAUDE.md`](/CLAUDE.md) Conventions section:
+concrete consequences documented in the root [`CLAUDE.md`](/CLAUDE.md) Governance section:
 
 1. **Paths must resolve from `${CLAUDE_PLUGIN_ROOT}`, never from the marketplace repo root.**
    The sec-overlay skill's own instructions consistently use this pattern, e.g. running the
@@ -110,6 +124,8 @@ to those files inside the plugin's own instructions must be relative to the plug
 
 - [Validation and versioning](validation-and-versioning.md) — `claude plugin validate .` and
   the automatic semver bump rule.
-- [sec-overlay overview](../plugins/sec-overlay/overview.md) — what the one shipped plugin does.
+- [sec-overlay overview](../plugins/sec-overlay/overview.md),
+  [plainspoken overview](../plugins/plainspoken.md),
+  [readme-keeper overview](../plugins/readme-keeper.md) — what each shipped plugin does.
 - [Commit governance](../governance/hooks-and-commits.md) — the hooks that gate any change to
   this repository, including plugin files.

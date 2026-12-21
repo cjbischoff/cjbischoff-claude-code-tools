@@ -69,6 +69,30 @@ to this repository's governance:
   declares only `contents: write` and `pull-requests: write`, the minimum needed to open the
   update PR (see [security automation](security-automation.md#the-default-read-only-workflow-token)).
 
+## How an update run learns what changed: `.openwiki-history.md`
+
+Because `.openwikiignore` restricts the agent's shell access during a run (only `pwd` and
+`git rev-parse HEAD` are permitted — no `git log`/`git diff`/`git show`), an `--update` run
+cannot reconstruct history itself. `scripts/openwiki-history-digest.sh` writes
+`.openwiki-history.md` at the repository root *before* the agent runs: one line per non-merge
+commit since the wiki's last documented `gitHead` (newest first, capped at
+`OPENWIKI_HISTORY_MAX_COMMITS`), plus the net list of changed files across the range (capped at
+`OPENWIKI_HISTORY_MAX_FILES`, excluding `openwiki/` itself) — no patches, by design. Requires
+`jq`. `.gitignore` keeps `.openwiki-history.md` itself out of version control (it is a
+regenerated run input, not committed state).
+
+- **In CI**, `.github/workflows/openwiki-update.yml` runs the digest script automatically before
+  invoking `openwiki code --update`.
+- **For a local `--update`**, run `./scripts/openwiki-history-digest.sh` yourself first; the
+  brief ([`openwiki/INSTRUCTIONS.md`](/openwiki/INSTRUCTIONS.md)) tells the agent to treat a
+  missing digest file as "fall back to comparing current source against the existing wiki," not
+  as license to invent a change list.
+
+The digest routes attention — which pages to re-examine — but a commit subject is a claim about
+intent, not proof of current behavior; the update run still reads the current source of every
+changed path it intends to document, per [commit governance](../governance/hooks-and-commits.md)'s
+emphasis on source over documentation-of-intent.
+
 ## `openwiki/INSTRUCTIONS.md` and `.openwikiignore`
 
 `openwiki/INSTRUCTIONS.md` is the **user-authored wiki brief** this page's sibling pages were

@@ -33,8 +33,10 @@ never calls `sec_overlay.state.begin_pass`, so it does not pin a SHA or advance 
 model described in [pipeline](pipeline.md#multi-pass-campaigns). It is the fast path to see
 output — **not** a real audit: no agents run, so there is no investigate gate ladder, no
 adversarial validation, and no `risk_score`. The bundled `rules/smoke.yaml` is a minimal
-ruleset; the semgrep-rules submodule (fuller semgrep coverage) is not part of the plugin — for
-a real audit, point `--config` (and the recon agent's `rulesets`) at your own semgrep ruleset.
+ruleset; the vendored semgrep-rules clone (fuller semgrep coverage, see
+[environment prerequisites](#environment-prerequisites-for-a-full-run) below) is not part of the
+plugin — for a real audit, point `--config` (and the recon agent's `rulesets`) at your own
+semgrep ruleset.
 
 ## Full agentic audit
 
@@ -49,19 +51,74 @@ on a `findings`/`report`/`summary`-like path, the `OUTPUT_WRITE_FALLBACK` prompt
 block instructs writing via a `python3 shutil.copy` from a temp file instead, so a blocked
 write never silently loses a finding.
 
+`python -m sec_overlay.cli audit --target <T> --workspace <WS> --config <rules> [--sha <sha>]`
+is a **deterministic phase-driver** alternative to the main agent manually stepping through each
+phase: `helpers/sec_overlay/driver.py` walks `phases.PHASE_TABLE` in order, runs every
+deterministic phase's action and records its stage, and — on reaching an agent phase — prints
+the exact dispatch instructions and halts until the orchestrator supplies that phase's declared
+outputs. It never calls a model itself; this just removes the bookkeeping of manually invoking
+each deterministic step in the right order with the right flags.
+
+## Diff-scoped review (`review`)
+
+A third mode, separate from both the smoke scan and the full audit above: review only a diff —
+a branch (`--base`/`--head`), one commit (`--commit`), or uncommitted changes
+(`--workspace-dirty`) — rather than a whole repository.
+
+```bash
+cd skills/sec-overlay/helpers
+uv run python -m sec_overlay.cli review --base <base-ref> --head <head-ref> --root <path-to-code>
+```
+
+Key flags: `--profile security` (default) reproduces the full audit's gate-ladder output
+byte-for-byte; `--profile general` additionally relaxes two gates for five specific defect
+classes (`null-dereference`, `thread-safety`, `resource-leak`, `error-swallowing`, `injection`) —
+a strict superset of the security profile's output, never a change to it. `--tier assured`
+(default) runs the full plan-and-review-and-reflection loop; `--tier fast` skips the plan half
+and the heavy chain for a cheaper pass. `--rule <path>` supplies a custom rule layer; `--exclude`
+appends glob excludes.
+
+This is a three/four-step loop the main agent drives directly over one `review-file` subagent
+per changed file — no `PHASE_TABLE` driver exists for it:
+
+1. **Prepare** (`review --prepare`) writes `runs/review_plan.json` and renders one
+   `agents/review-file.md` prompt per reviewable file.
+2. **Dispatch** spawns a `review-file` subagent (sonnet) per entry, in waves of three to four,
+   and persists each raw return to disk the same way the full audit does.
+3. **Prepare reflection** (`review --prepare-reflection`) renders one `agents/review-filter.md`
+   prompt per file that has kept findings — the **retract-only** fact-check pass described in
+   [agents](agents.md#diff-scoped-review-mode-agents-separate-from-the-full-audit-pipeline-above).
+4. **Dispatch reflection**, then **consume** (`review` with no `--prepare*` flag) reads both
+   recorded review returns and reflection verdicts from disk and runs the full gate chain
+   (position gate → profile gate → reflection filter → the tool-receipt gate) to produce
+   `report.md` and `review_ledger.json`.
+
+Every review artifact resolves under the same per-repo memory sidecar as a full audit
+(`<root>/.sec-overlay/<repo-slug>/`, or `--workspace` if supplied) — pass the identical
+`--workspace`/`--model` value to every invocation of one review, or a resumed run is rejected
+(exit 2) rather than silently mixing results. `review` exits 0 on a `complete` coverage seal, 2
+on an invalid ref/unsafe rule file/model mismatch, 3 when one or more files could not be
+reviewed.
+
+**CI integration:** [`action.yml`](/plugins/sec-overlay/action.yml) is a composite GitHub Action
+that runs `review` on a pull request, uploads the resulting SARIF to code scanning, and posts
+findings as a pull-request review (critical/high inline, the rest in the summary) via
+`sec_overlay.pr_poster` — a stdlib Python script, no Node dependency. The review event is
+`COMMENT`, so it never blocks a merge on its own.
+
 ## Preflight — the first gate
 
 ```bash
 uv run python -m sec_overlay.preflight
 ```
 
-`helpers/sec_overlay/preflight.py`'s `check_tools()` checks for six binaries: `semgrep`,
-`codeql`, `tree-sitter`, `ast-grep`, `osv-scanner`, and `gitleaks`. Three of them —
-`tree-sitter`, `osv-scanner`, `gitleaks` (the `_OPTIONAL` set) — are **optional**: a scan
-degrades gracefully and logs them as skipped rather than crashing preflight. The other three —
-`semgrep`, `codeql`, `ast-grep` — are required backends the scan depends on. `preflight`
-prints the exact install command for anything missing. **It never installs — the operator runs
-the printed commands.**
+`helpers/sec_overlay/preflight.py` checks for seven binaries: `semgrep`, `rg` (ripgrep —
+required for the route census and the structural index), `codeql`, `tree-sitter`, `ast-grep`,
+`osv-scanner`, and `gitleaks`. Three of them — `tree-sitter`, `osv-scanner`, `gitleaks` (the
+`_OPTIONAL` set) — are **optional**: a scan degrades gracefully and logs them as skipped rather
+than crashing preflight. The other four — `semgrep`, `rg`, `codeql`, `ast-grep` — are required
+backends the scan depends on. `preflight` prints the exact install command for anything missing.
+**It never installs — the operator runs the printed commands.**
 
 The report it prints also lists which **CodeQL query packs** are installed. This is the sharpest
 edge in the whole setup: **the `codeql` binary being present does not mean the per-language
@@ -75,29 +132,30 @@ coverage. If a language you will scan is not listed, run
 STOP and surface a setup error if `backends_run` is empty, or any planned backend appears in
 `failed` / `skipped_reasons` (e.g. `codeql: pack-missing`). A partial scan — semgrep ran, codeql
 failed — is a **coverage hole, not "no findings"**; never report it as clean. This rule is
-stated identically in `SKILL.md` and the skill's own [`CLAUDE.md`](/plugins/sec-overlay/skills/sec-overlay/CLAUDE.md) §3.
+stated identically in `SKILL.md` and the skill's own [`CLAUDE.md`](/plugins/sec-overlay/skills/sec-overlay/CLAUDE.md) §2 ("How to run an audit").
 
 ## Environment prerequisites for a full run
 
-A clean checkout is missing three things a full audit needs:
+A clean checkout is missing two things a full audit needs:
 
-1. **The semgrep rules submodule.** `rules/semgrep/` must be checked out:
-   `git submodule update --init --recursive`. Without it, semgrep has no rules and
-   `test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` fails.
+1. **The vendored semgrep ruleset.** `rules/semgrep/` is a **gitignored, shallow clone**
+   (`git clone --depth 1 https://github.com/semgrep/semgrep-rules rules/semgrep`) — **not** a
+   git submodule; there is no `.gitmodules` entry. `preflight.py` prints this exact command when
+   the directory is missing. Without it, semgrep has no rules and
+   `test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` fails. This is the
+   **one remaining environmental test failure** on a clean checkout — do not "fix" it by
+   committing the clone's contents.
 2. **External tool binaries.** `uv run python -m sec_overlay.preflight` must show semgrep,
    codeql (+ language packs), ast-grep, osv-scanner present.
-3. **The bench corpus is local-only.** `bench/corpus_seed/*.json` is gitignored (it contains
-   confirmed vulnerabilities from private code). Its absence fails
-   `test_bench.py::test_seed_corpus_is_valid` and
-   `test_citations.py::test_all_mapped_ids_exist_in_seed` — both dev/bench tests, not part of an
-   audit. See [developing the skill](developing-the-skill.md#the-bench-harness-dev-only-not-part-of-an-audit)
-   to seed it locally.
 
-**The two env-only failures on a clean checkout are environmental, not code defects** — do not
-"fix" them by committing the submodule contents or fabricating seed data:
-`tests/test_bench.py::test_seed_corpus_is_valid` (gitignored bench corpus) and
-`tests/test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` (excluded semgrep
-submodule). The skill `CLAUDE.md` §2 states this explicitly.
+**The bench corpus now ships committed.** `bench/corpus_seed/*.json` holds only public entries
+(public-app advisories pinned to a commit, dependency-CVE lockfiles, and synthetic fixtures
+under `helpers/fixtures/`) — it is no longer gitignored, so `test_bench.py::test_seed_corpus_is_valid`,
+`test_seed_corpus_has_min_entries`, and `test_citations.py::test_all_mapped_ids_exist_in_seed`
+all run and pass on a clean checkout and in CI, not just locally. The corpus is still **dev/bench
+only** — a grading oracle, never part of an audit run; see
+[developing the skill](developing-the-skill.md#the-bench-harness-dev-only-not-part-of-an-audit).
+Never add a confirmed vulnerability from private code to the seed corpus, since it is now public.
 
 ## The do-not-execute-the-target invariant
 

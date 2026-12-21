@@ -20,8 +20,9 @@ from the repository root. This is the Claude Code CLI's own manifest validator �
 correctness (valid JSON, required fields present, a marketplace entry existing for each plugin
 directory). The root [`README.md`](/README.md) lists this as the first Development command,
 and the root [`CLAUDE.md`](/CLAUDE.md) Desired outcome states plainly: "Each plugin passes
-`claude plugin validate .` before release." As of this writing the repository's Status section
-records that "plugin and marketplace manifests validate."
+`claude plugin validate .` before release." Release history (what shipped and when) lives in
+each plugin's own `CHANGELOG.md` and its `plugin.json` `version` field — the root README no
+longer carries a point-in-time status section.
 
 CodeRabbit's `**/.claude-plugin/*.json` path instruction (see
 [code review](../governance/code-review.md)) performs a lighter-weight version of the same
@@ -36,9 +37,9 @@ For `sec-overlay` that is: `.claude-plugin/plugin.json`, `SKILL.md`, and everyth
 `skills/`, `agents/`, `helpers/`, and `references/` — including their folder `README.md`
 files. A plugin's own `CLAUDE.md` (its **operating manual**, read only when working *inside*
 the skill) is explicitly **not** a shipping file: editing it alone does not bump the version.
-This distinction is stated identically in the root [`CLAUDE.md`](/CLAUDE.md) Conventions
-section and the skill's own
-[`CLAUDE.md`](/plugins/sec-overlay/skills/sec-overlay/CLAUDE.md) §1.
+This distinction is stated in the root [`CLAUDE.md`](/CLAUDE.md) Governance section, which
+is the sole normative source for the shipping-file definition — neither a plugin's own
+maintainer `CLAUDE.md` nor its skill's operating-manual `CLAUDE.md` restates it.
 
 The rule: **a commit that changes a shipping file in a plugin must bump that plugin's
 `version` in the same commit**, using the commit's own Conventional Commit type to pick the
@@ -54,12 +55,13 @@ The edit lands in `plugins/<name>/.claude-plugin/plugin.json`'s `version` field,
 commit as the shipping-file change. `marketplace.json` never needs an edit for this — it does
 not pin plugin versions.
 
-As a concrete example of the rule being applied: the plugin's `plugin.json` currently reads
-`"version": "0.2.0"`. The root README's Status section explains the jump from the prior
-`0.1.1` governance release: "Plugin versions bump automatically on shipping-file changes
-(Conventional-Commits semver); this review-improvements release ships sec-overlay as 0.2.0,
-above the 0.1.1 governance release on `main`" — a `feat`-driven minor bump accumulated across
-that branch's shipping-file changes.
+`sec-overlay`'s `plugin.json` has accumulated this way from `0.1.0` to its current `2.8.29`
+across hundreds of shipping-file commits — each `feat` landing a minor bump, each `fix`/`chore`/
+other type a patch bump, and any breaking change (the `factcheck` phase removal, recorded in
+[`docs/decisions/2026-09-01-sec-overlay-major-version-bump.md`](/docs/decisions/2026-09-01-sec-overlay-major-version-bump.md))
+a major bump. `plainspoken` and `readme-keeper` are newer and start from `0.1.0`/the low `0.2.x`
+range for the same reason: each plugin's `CHANGELOG.md` is the authoritative per-release record,
+not this page.
 
 ## Where this rule is (and is not) enforced — important nuance
 
@@ -70,9 +72,9 @@ reference to `plugin.json` or `version` at all — a commit that changes a sec-o
 file without touching `plugin.json`'s `version` will pass both hooks and the GitHub ruleset on
 `main` without complaint.
 
-The rule is instead declared as **policy** in the root README's Governance section and root
-`CLAUDE.md`'s Conventions section, and checked only by CodeRabbit's `plugin-version-bump`
-pre-merge check, which runs in `warning` mode (`.coderabbit.yaml`):
+The rule is instead declared as **policy** in the root `CLAUDE.md`'s Governance section, and
+checked only by CodeRabbit's `plugin-version-bump` pre-merge check, which runs in `warning`
+mode (`.coderabbit.yaml`):
 
 > FAIL if a shipping file changed under `plugins/<name>/` and the `version` field in
 > `plugins/<name>/.claude-plugin/plugin.json` is unchanged. FAIL if the version increment does
@@ -82,11 +84,10 @@ pre-merge check, which runs in `warning` mode (`.coderabbit.yaml`):
 Because CodeRabbit's pre-merge checks are advisory (`request_changes_workflow: false` —
 see [code review](../governance/code-review.md)), the GitHub ruleset requiring a pull request
 is the only *required* gate on `main`; a missed version bump surfaces as a CodeRabbit warning
-comment, not a blocked merge. Treat that warning as a real finding — the root `README.md`
-states explicitly that "Pre-merge checks mirror the governance rules above in `warning` mode,
-so a violation shows up in the review as well as in the hooks" for the *other* governance
-rules, but the version-bump rule specifically has no hook counterpart at all; CodeRabbit is its
-only automated check.
+comment, not a blocked merge. Treat that warning as a real finding: every other governance rule
+on this page has a hook counterpart that would also have caught it (see
+[commit governance](../governance/hooks-and-commits.md)), but the version-bump rule specifically
+has no hook counterpart at all — CodeRabbit is its only automated check.
 
 ## Related pages
 

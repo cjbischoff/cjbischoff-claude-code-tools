@@ -25,23 +25,25 @@ Two facts are true of every module here:
 ```
 helpers/
 ├── pyproject.toml       stdlib-only; dev deps pytest/ruff/ty; line-length 100
-├── sec_overlay/         ~70 modules — the pipeline (this page's main subject)
+├── sec_overlay/         ~100 modules — the pipeline (this page's main subject)
 │   └── correlate/       cross-repo correlation subpackage — see cross-repo-correlation.md
-├── bench/               dev-only detection benchmark
-├── tests/               81 pytest files, 595 tests
+├── bench/               dev-only detection benchmark (now with a committed seed corpus)
+├── tests/               142 pytest files, 1830 tests (see developing-the-skill.md)
 ├── fixtures/            golden JSON + a deliberately vulnerable test repo (excluded from this wiki)
-└── rules/               vendored semgrep rules (git submodule) + smoke.yaml
+└── rules/               a gitignored, preflight-cloned semgrep-rules checkout (not a git
+                         submodule) + the tracked smoke.yaml and absence/ pack
 ```
 
 ## The pipeline these modules implement
 
 ```mermaid
 flowchart TD
-    PF["preflight.py<br/>tools present?"] --> SS["scanscope.py<br/>pin repo_root + scan_scope"]
-    SS --> GR["graph.py build<br/>Tier-1 substrate, LLM-free"]
+    PF["preflight.py<br/>tools present?"] --> RC["route_census.py<br/>code-derived route inventory"]
+    RC --> GR["graph.py build<br/>Tier-1 substrate, LLM-free"]
     GR --> CTX["context.py<br/>ingest repo docs"]
     CTX --> PROFILE["profile.py<br/>ScanProfile from recon"]
-    PROFILE --> PRE["prefilter.py<br/>run semgrep+codeql+sca+secrets concurrently"]
+    PROFILE --> RCTL["route_control.py<br/>recall-gate: census/catalog gaps -&gt; coverage ledger"]
+    RCTL --> PRE["prefilter.py<br/>run semgrep+codeql+sca+secrets concurrently"]
     PRE --> NORM["normalize.py<br/>dedup, assign F-#### ids"]
     NORM --> PART["partition.py<br/>group candidates by attack class"]
     PART --> INV(("investigate agents"))
@@ -49,14 +51,20 @@ flowchart TD
     DED --> CLUS["cluster.py<br/>systemic clustering"]
     CLUS --> GATE1["findings_gate.py<br/>schema + tool-receipt gate"]
     GATE1 --> LADDER(("critic / judge / validate agents"))
-    LADDER --> CAL["calibrate.py<br/>risk_score 1-10"]
+    LADDER --> TRACE(("trace agent<br/>reachability.py blocker taxonomy"))
+    TRACE --> CAL["calibrate.py<br/>risk_score 1-10"]
     CAL --> CIT["citations.py<br/>attach ASVS/CodeGuard"]
     CIT --> PATCHV(("patch / validate-fix agents"))
     PATCHV --> VER["verify.py<br/>apply patch to COPY, re-scan"]
-    VER --> GATE2["findings_gate.py"]
-    GATE2 --> RT(("redteam agents")) --> RTR["redteam.py<br/>render redteam-plan.md"]
+    VER --> DN["partition.demote_noise<br/>re-applied before red team"]
+    DN --> RT(("redteam agents")) --> RTR["redteam.py<br/>render redteam-plan.md"]
     RTR --> REP["report.py<br/>report.sarif + report.md"]
-    REP --> POST["postflight.py<br/>prior_context.json, durable"]
+    REP --> SS2["selfscore.py"]
+    SS2 --> PRV(("prove agent, opt-in"))
+    PRV --> AGATE["artifact_gate.py<br/>self-check"]
+    AGATE --> AREV(("artifact-review agent"))
+    AREV --> ACON["artifact_consistency.py<br/>cross-reference reconciliation"]
+    ACON --> POST["postflight.py<br/>prior_context.json, durable"]
 ```
 *The deterministic spine of the pipeline in [pipeline.md](pipeline.md); the LLM agents plug in
 between the rectangles. Every step here records completion with
@@ -116,21 +124,24 @@ drift: a `Finding` JSON example inside an agent prompt must parse against real `
 
 ## Module map, grouped by job
 
-~70 modules under `sec_overlay/`. Selected groups (see the module's own docstring for detail
+~100 modules under `sec_overlay/`. Selected groups (see the module's own docstring for detail
 not summarized here):
 
 | Group | Modules | Job |
 |---|---|---|
-| Data model & serialization | `models.py`, `evidence.py`, `schema.py` | the Finding contract, the tool-receipt gate, a stdlib-only JSON-Schema validator |
+| Data model & serialization | `models.py`, `evidence.py`, `schema.py` | the Finding contract, the tool-receipt gate, a stdlib-only JSON-Schema validator (`additionalProperties`-style closed-object checking) |
 | SAST backends & prefilter | `sast.py`, `codeql.py`, `sca.py`, `secrets.py`, `prefilter.py`, `exclusions.py` | run semgrep/CodeQL/osv-scanner/secrets concurrently; merge deterministically; never-silent backend accounting |
-| Attack-class routing | `clsmap.py`, `detection_coverage.py`, `rule_matcher.py`, `asvs.py`/`codeguard.py`, `citations.py`, `custom_checks.py` | CWE→class mapping, ASVS/CodeGuard citation attachment, in-repo custom-check discovery |
-| Graph & structural substrate | `graph.py`, `structural_index.py`, `entrypoints.py`, `astgrep.py`, `reachability.py` | the two-tier code graph answering reachability/attacker-control; ripgrep symbol index |
-| FP reduction & finding identity | `normalize.py`, `dedupe.py`, `fingerprint.py`, `cluster.py`, `findings_gate.py`, `partition.py`, `fp_feedback.py`, `factcheck.py`, `phase_gate.py`, `stage_validate.py` | dedup, fingerprinting, systemic clustering, the tool-receipt gate, phase-adversary pre-checks |
-| Scoring & prioritization | `calibrate.py`, `cvss.py`, `scoring.py`, `fix_disposition.py`, `crypto_policy.py`, `selfscore.py` | deterministic `risk_score`, CVSS 3.1 by formula (never LLM arithmetic), the per-run self-score |
-| Reporting | `report.py`, `sarif.py`, `render_util.py` | assemble `report.sarif` + `report.md`; shared rendering helpers for `expected_signal` (object/string/null) |
-| Campaign, state & memory | `campaign.py`, `state.py`, `repo_memory.py`, `workspace.py`, `scanscope.py`, `scope.py`, `kb.py`, `context.py`, `profile.py`, `diffscope.py`, `githist.py`, `postflight.py` | multi-pass supervision, the on-disk workspace layout, per-repo memory sidecar, context ingestion |
-| Coverage & completeness | `coverage.py`, `coverage_ledger.py`, `coverage_guide.py`, `discovery_ledger.py` | per-language SAST coverage accounting, the completeness ledger, saturation state |
-| Hunting aids & tuning | `variant.py`, `bugchain.py`, `novelty.py`, `rule_gaps.py`, `tuning.py` | sibling-search seeds, finding chains, upstream-fix checks, adaptive-tuning scoreboard |
+| Attack-class routing | `clsmap.py`, `detection_coverage.py`, `rule_matcher.py`, `rule_glob.py`, `asvs.py`/`codeguard.py`, `citations.py`, `custom_checks.py`, `dependency_sinks.py`, `route_census.py`, `route_control.py`, `rule_gaps.py` | CWE→class mapping, ASVS/CodeGuard citation attachment, in-repo custom-check discovery, the dependency-sink catalog, and the code-derived route census + recall-gate (see [pipeline](pipeline.md#new-in-this-phase-order-route-census-recall-gate-trace-and-the-terminal-gate-chain)) |
+| Graph & structural substrate | `graph.py`, `structural_index.py`, `entrypoints.py`, `astgrep.py`, `reachability.py` | the two-tier code graph answering reachability/attacker-control; ripgrep symbol index; `reachability.py`'s blocker taxonomy backs the `trace` phase |
+| FP reduction & finding identity | `normalize.py`, `dedupe.py`, `fingerprint.py`, `cluster.py`, `findings_gate.py`, `partition.py`, `fp_feedback.py`, `phase_gate.py`, `stage_validate.py` | dedup, fingerprinting, systemic clustering, the tool-receipt gate, phase-adversary pre-checks |
+| Scoring & prioritization | `calibrate.py`, `cvss.py`, `cvss4_data.py`, `scoring.py`, `fix_disposition.py`, `crypto_policy.py`, `selfscore.py` | deterministic `risk_score`, CVSS by formula (never LLM arithmetic), the per-run self-score |
+| Reporting & terminal gates | `report.py`, `sarif.py`, `render_util.py`, `artifact_gate.py`, `artifact_consistency.py`, `diagram_gate.py`, `ste_lint.py`, `mermaid_index.py`, `phase_docs.py` | assemble `report.sarif` + `report.md`; the self-check → adversary → cross-reference-reconciliation chain that runs after `prove` (see [pipeline](pipeline.md)); the generated-phase-table-and-docs renderer |
+| Campaign, state & memory | `campaign.py`, `state.py`, `repo_memory.py`, `workspace.py`, `scanscope.py`, `kb.py`, `context.py`, `background.py`, `profile.py`, `diffscope.py`, `githist.py`, `driver.py`, `phases.py`, `postflight.py` | multi-pass supervision, the on-disk workspace layout, per-repo memory sidecar, context ingestion, developer-background ingestion, and the deterministic `cli audit` phase-driver walking `phases.PHASE_TABLE` |
+| Coverage & completeness | `coverage_ledger.py`, `coverage_guide.py`, `discovery_ledger.py`, `detection_coverage.py` | per-language SAST coverage accounting, the completeness ledger, investigate saturation state |
+| Hunting aids & tuning | `variant.py`, `bugchain.py`, `novelty.py`, `tuning.py` | sibling-search seeds, finding chains, upstream-fix checks, adaptive-tuning scoreboard |
+| Proof-by-execution (opt-in) | `prove.py` | the one phase that may execute target-derived code, out of tree under `ws.repro`, gated by `scan_options.prove_findings` |
+| Diff-scoped review mode | `review_agent.py`, `review_budget.py`, `review_comments.py`, `review_coverage.py`, `review_findings.py`, `review_result.py`, `reflection.py`, `positioning.py`, `bundle.py` | the `cli review` command's own pipeline: per-file prompt rendering/parsing, token budget, the `security`/`general` profile gate (`apply_profile`), the retract-only reflection filter, and the consolidated `review_result.json` |
+| Operational integrations | `sessions.py`, `pr_poster.py` | read-only sidecar session listing (`cli sessions list/show`) and the stdlib PR-review poster `action.yml` drives |
 | Verification, safety & plumbing | `verify.py`, `patch_status.py`, `preflight.py`, `redactor.py`, `envelope.py`, `redteam.py`, `parse.py`, `gates.py`, `cost.py` | apply a patch to a temp copy and re-scan, secret redaction, the untrusted-text envelope, fail-open JSON parsing |
 
 `partition.py` is also the mechanism behind the "thoroughly review a codebase" principle's
@@ -144,12 +155,16 @@ returns anything non-empty, the orchestrator logs the counts and spawns a genera
 class recon missed is never silently dropped from the audit — it is either routed to its own
 agent or explicitly triaged by the safety-net agent, never orphaned.
 
-`scope.py`'s `is_external_package(pkg, ws)` is worth calling out on its own: it reads
-`kb/scan-scope.json`'s `ingested_packages` list to decide whether a sink's package was actually
-scanned, returning `True` (external) only when a manifest exists **and** excludes `pkg` — it
-never invents a boundary when no manifest is present. This backs the `reachability.blocker ==
-"external-boundary"` disposition that caps a finding's calibrated risk and keeps it out of
-`confirmed` (see `agents/trace.md` / `agents/validate.md` in [agents](agents.md)).
+**`external-boundary` is agent-judged, not auto-detected.** `agents/trace.md` sets
+`reachability.blocker = "external-boundary"` when a sink resolves into code this scan never
+ingested (a third-party dependency, a separate service). `reachability.py`'s blocker taxonomy
+is the one blocker allowed to omit the `reachable` boolean. Two deterministic checks then cap
+what that verdict can do: `calibrate.py`'s `_EXTERNAL_CAP = 3` keeps an external-boundary lead
+from presenting as a confirmed medium-or-above, and `findings_gate.py` requires such a finding
+to carry an `open_questions` entry — an unresolved external boundary can demote a finding (see
+`agents/validate.md`) but is never silently dropped. (An earlier `scope.py`/`is_external_package`
+manifest-lookup mechanism for this was removed as dead code — REQ-47 — once the agent-judged path
+above fully superseded it.)
 
 `correlate/` (11 modules: `ingest.py`, `edges.py`, `rethreshold.py`, `manifest.py`,
 `artifacts.py`, `mermaid.py`, `xrepo_sarif.py`, `workspace.py`, `cli.py`) is a separate
@@ -158,12 +173,19 @@ cross-repo correlation subpackage with its own promote/demote invariant — see
 
 ## CLI-callable modules
 
-Seventeen modules expose `python -m sec_overlay.<module>` (a `__main__`) — the deterministic
-steps the orchestrator calls between agent phases: `cli` (scan/memory), `preflight`, `graph`,
-`structural_index`, `astgrep`, `dedupe`, `cluster`, `findings_gate`, `calibrate`, `citations`,
-`bugchain`, `rule_gaps`, `verify`, `redteam`, `report`, `redactor`, `postflight`. See
-[running an audit](running-an-audit.md) for how the orchestrator sequences these across a full
-pass, and `correlate`'s own dedicated CLI in [cross-repo correlation](cross-repo-correlation.md).
+The maintainer manual (`plugins/sec-overlay/CLAUDE.md`) lists the modules exposing
+`python -m sec_overlay.<module>` (a `__main__`) — the deterministic steps the orchestrator calls
+between agent phases: `cli` (scan/memory/sessions/rules/audit/review — see below), `preflight`,
+`postflight`, `calibrate`, `dedupe`, `verify`, `report`, `redteam`, `bugchain`, `astgrep`,
+`structural_index`, `citations`, `findings_gate`, `rule_gaps`, `redactor`, `graph`,
+`artifact_gate`, `diagram_gate`, `ste_lint`, `route_census`, `dependency_sinks`, `pr_poster`,
+`phase_docs`. `cli.py` itself now carries several subcommands beyond `scan`: `memory`, `sessions
+list`/`sessions show` (read-only sidecar session state), `rules check` (resolved review-rule
+layer for a path), `audit` (the deterministic `driver.py` phase-walker), and `review`
+(diff-scoped review mode — see [running an audit](running-an-audit.md#diff-scoped-review-review)).
+See [running an audit](running-an-audit.md) for how the orchestrator sequences these across a
+full pass, and `correlate`'s own dedicated CLI in
+[cross-repo correlation](cross-repo-correlation.md).
 
 ## Related pages
 
