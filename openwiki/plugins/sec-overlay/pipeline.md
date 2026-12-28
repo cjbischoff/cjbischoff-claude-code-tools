@@ -14,59 +14,107 @@ the map). Deterministic steps run `uv run python -m sec_overlay.<module>` from
 substituting tokens like `{{TARGET}}`/`{{WORKSPACE}}`/`{{ATTACK_CLASS}}`. Every phase is recorded
 with `record_stage(<WS>, "<phase>")` so an interrupted run can resume — a phase is only "done"
 when all its outputs exist **and** `record_stage` ran, never inferred from one file's presence.
+A separate, lighter diff-scoped track exists for pull-request review — see
+[diff-scoped review mode](review-mode.md) — which runs none of the phases below.
 
 ## The full phase order
 
+`SKILL.md`'s `PHASE_TABLE` is machine-generated (a marker-delimited block `phase_docs.py`
+regenerates from code, so the table below cannot drift from what `driver.py` actually runs) and
+currently lists 28 phases, numbered in run order. Five more steps (preflight, begin-pass,
+context-ingest/-adversary, the Tier-1 graph build, and the 7.5 cluster pass) run alongside this
+table but are not `PHASE_TABLE` entries themselves.
+
 ```mermaid
 flowchart TD
-    P0["0 preflight<br/>tools + CodeQL packs present?"] --> P1["1 begin_pass<br/>pin SHA"]
-    P1 --> C1(("C1 context-ingest to context-adversary<br/>repo docs as UNTRUSTED"))
-    C1 --> T1["T1 graph build<br/>Tier-1 substrate, LLM-free"]
-    T1 --> RA(("2-4 recon to architecture to threat-model<br/>each gated by phase-adversary"))
-    RA --> TUNE["0.5 tune-config, optional<br/>ratcheted rule/exclusion loop"]
-    TUNE --> PRE["5 prefilter<br/>semgrep+codeql+sca+secrets, never-silent"]
-    PRE --> INV(("6 investigate<br/>parallel per class, loop-until-dry"))
-    INV --> DED["7 dedupe<br/>refactor-resistant fingerprint"]
-    DED --> CLUS["7.5 cluster<br/>3+ same-class/sink to systemic cluster"]
-    CLUS --> LAD(("8-9 critic to judge to validate, opus refutes"))
-    LAD --> CAL["10 calibrate<br/>risk_score 1-10 + citations"]
-    CAL --> PAT(("11 patch, opus, to validate-fix"))
-    PAT --> VER["12 verify<br/>apply patch to COPY, re-scan"]
-    VER --> GATE["13 findings_gate"]
-    GATE --> RT(("13.5 redteam to redteam-adversary"))
-    RT --> RTR["redteam.py renders redteam-plan.md"]
-    RTR --> REP["14 report<br/>report.sarif + report.md"]
-    REP --> C2["C2 postflight<br/>durable prior_context.json"]
-    C2 --> SS["selfscore<br/>per-run finding-status score"]
+    P0["Preflight<br/>tools + CodeQL packs present?"] --> P1["Begin pass<br/>pin SHA"]
+    P1 --> C1(("Context-ingest to context-adversary<br/>repo docs as UNTRUSTED"))
+    C1 --> T1["Tier-1 substrate build<br/>LLM-free"]
+    T1 --> RC["1 route-census<br/>deterministic, from source"]
+    RC --> RE(("2 recon")) --> RG["3 recall-gate"]
+    RG --> AR(("4 architecture")) --> AG["5 arch-gate"]
+    AG --> TM(("6 threat_model")) --> TG["7 tm-gate"]
+    TG --> PRE["8 prefilter<br/>semgrep+codeql+sca+secrets"]
+    PRE --> INV(("9 investigate<br/>parallel per class, loop-until-dry"))
+    INV --> FG["10 findings-gate"]
+    FG --> DED["11 dedupe"]
+    DED --> CLUS["cluster, no LLM<br/>3+ same-class/sink"]
+    CLUS --> CR(("12-14 critic to judge to validate"))
+    CR --> TR(("15 trace, opus<br/>reachability"))
+    TR --> CAL["16 calibrate"]
+    CAL --> PAT(("17-18 patch to validate-fix"))
+    PAT --> VER["19 verify"]
+    VER --> DN["20 demote-noise"]
+    DN --> RT(("21 redteam to redteam-adversary"))
+    RT --> REP["22 report"]
+    REP --> SS["23 selfscore"]
+    SS --> PR(("24 prove, opus, opt-in"))
+    PR --> AGT["25 artifact-gate"]
+    AGT --> ARV(("26 artifact-review, opus"))
+    ARV --> AC["27 artifact-consistency"]
+    AC --> POST["28 postflight<br/>durable prior_context.json"]
 ```
-*One audit pass, deterministic Python steps as rectangles, agent-driven phases as rounded
-nodes. Grounded in `SKILL.md`'s numbered phase list and the skill `CLAUDE.md` §3 phase-order
-table.*
+*One audit pass, deterministic steps as rectangles, agent-driven phases as rounded nodes.
+Grounded in `SKILL.md`'s generated `PHASE_TABLE` and phase notes.*
 
-| # | Phase | Runs | Writes |
+| # | Phase | Kind | Prompt / module |
 |---|---|---|---|
-| 0 | Preflight | `sec_overlay.preflight` | reports which SAST binaries + CodeQL query packs are installed |
-| 1 | Begin pass | `sec_overlay.state.begin_pass(ws, sha)` | pins the SHA, increments the pass counter |
-| C1 | Context-ingest | `agents/context-ingest.md` (sonnet) → `agents/context-adversary.md` (opus) | `kb/context.json` |
-| T1 | Tier-1 substrate | `sec_overlay.graph build` (no LLM) | `kb/graph.json` v1 — structural index + regex call-edge heuristic + OSV/secrets/crypto facts |
-| 2-4 | Recon → Architecture → Threat model | `agents/recon.md`, `agents/architecture.md`, `agents/threat-model.md` (sonnet); each gated by `agents/phase-adversary.md` (opus) | `kb/scan-profile.json`, `kb/architecture.md` + `kb/entities/`, `kb/THREAT_MODEL.md` |
-| 0.5 | Tune (optional) | `agents/tune-config.md`, ratcheted loop, ≤3 rounds | `kb/tuning/round_k/`, merged `sast_plan`/exclusions |
-| 5 | Prefilter | `sec_overlay.prefilter.run_prefilter` (no LLM) | candidate findings via semgrep+codeql+sca+secrets, run concurrently |
-| 6 | Investigate | `agents/investigate.md` (sonnet, parallel per attack class) | `raw` / `rejected` findings; loops until saturated or capped |
-| 7 | Dedupe | `sec_overlay.dedupe` (no LLM) | merges exact collisions, stamps refactor-resistant fingerprint |
-| 7.5 | Cluster | `sec_overlay.cluster` (no LLM) | groups ≥3 same-class/sink `raw` findings into one systemic cluster |
-| 8-9 | Critic → Judge → Validate | `agents/critic.md` (sonnet) → `agents/judge.md` (cheap, tool-free) → `agents/validate.md` (opus, different family) | `confirmed` / `rejected` |
-| 10 | Calibrate | `sec_overlay.calibrate` (no LLM) | `risk_score` 1-10; also promotes `runtime_dependent` raw findings to `needs-deployment-testing` |
-| 11 | Patch → Validate-fix | `agents/patch.md` (opus) → `agents/validate-fix.md` (opus, architect + pentester personas) | `patch_diff` on a throwaway copy |
-| 12 | Verify | `sec_overlay.verify` (no LLM) | applies the patch to a temp copy, re-scans, sets `fixed`/`static-only`/`not-fixed` |
-| 13 | Gate | `sec_overlay.findings_gate` (no LLM) | schema + tool-receipt validation |
-| 13.5 | Red team | `agents/redteam.md` (sonnet) → `agents/redteam-adversary.md` (opus); `sec_overlay.redteam` (no LLM) | `redteam-plan.md` |
-| 14 | Report | `sec_overlay.report` (no LLM) | `report.sarif` + `report.md` |
-| C2 | Postflight | `sec_overlay.postflight` | durable `kb/prior_context.json` |
-| — | Selfscore | `sec_overlay.selfscore` | per-run finding-status counts persisted to `state.json` `budget.self_score` |
+| 1 | `route-census` | deterministic | `sec_overlay.route_census` — writes `kb/route-census.json` from source, independent of recon's own claims |
+| 2 | `recon` | agent | `agents/recon.md` (sonnet) → `kb/scan-profile.json` |
+| 3 | `recall-gate` | deterministic | recomputes the census + dependency-catalog checks and records any gap into `kb/coverage-ledger.json`, demoting `completeness` to `partial` |
+| 4 | `architecture` | agent | `agents/architecture.md` (sonnet) → `architecture/` (C4 diagrams + `arc42.md`) |
+| 5 | `arch-gate` | deterministic | `sec_overlay.diagram_gate` + `ste_lint`; halts on a diagram-cap or prose violation |
+| 6 | `threat_model` | agent | `agents/threat-model.md` (sonnet) → `threat-model/` (`dfd.mmd`, attack sequences, STRIDE table) |
+| 7 | `tm-gate` | deterministic | same checks as `arch-gate` plus a duplication check against `arc42.md` |
+| 8 | `prefilter` | deterministic | `sec_overlay.prefilter.run_prefilter` — semgrep+codeql+sca+secrets, concurrent, never-silent |
+| 9 | `investigate` | agent | `agents/investigate.md` (sonnet, parallel per attack class) → `raw`/`rejected` |
+| 10 | `findings-gate` | deterministic | `sec_overlay.findings_gate` — schema validity, right after investigate |
+| 11 | `dedupe` | deterministic | `sec_overlay.dedupe` — merges exact collisions, stamps a refactor-resistant fingerprint |
+| 12 | `critic` | agent | `agents/critic.md` (sonnet) — production-viability filter |
+| 13 | `judge` | agent | `agents/judge.md` (cheap, no tools) — severity-inflation check |
+| 14 | `validate` | agent | `agents/validate.md` (opus, different family) → `confirmed`/`rejected` |
+| 15 | `trace` | agent | `agents/trace.md` (opus) — reachability verdict + blocker taxonomy |
+| 16 | `calibrate` | deterministic | `sec_overlay.calibrate` → `risk_score` 1-10 |
+| 17 | `patch` | agent | `agents/patch.md` (opus) → `patch_diff` on a throwaway copy |
+| 18 | `validate-fix` | agent | `agents/validate-fix.md` (opus, architect + pentester personas) → `kb/gates/validate-fix.json` |
+| 19 | `verify` | deterministic | `sec_overlay.verify` — applies the patch to a temp copy, re-scans, scores via `scoring.score_fix` |
+| 20 | `demote-noise` | deterministic | re-applies the noise-class→`informational` demotion over anything that reached candidate status later |
+| 21 | `redteam` | agent | `agents/redteam.md` (sonnet) → `agents/redteam-adversary.md` (opus); `sec_overlay.redteam` renders `redteam-plan.md` |
+| 22 | `report` | deterministic | `sec_overlay.report` → `report.sarif` + `report.md` |
+| 23 | `selfscore` | deterministic | `sec_overlay.selfscore` — per-run finding-status counts |
+| 24 | `prove` | agent | `agents/prove.md` (opus, **opt-in**) — the one phase that executes target-derived code |
+| 25 | `artifact-gate` | deterministic | `sec_overlay.artifact_gate` — deterministic self-check on the rendered report |
+| 26 | `artifact-review` | agent | `agents/artifact-review.md` (opus, different family) — final adversary on the rendered output |
+| 27 | `artifact-consistency` | deterministic | terminal cross-artifact reconciliation; never judges a finding |
+| 28 | `postflight` | deterministic | `sec_overlay.postflight` → durable `kb/prior_context.json` |
 
 See [running an audit](running-an-audit.md) for the exact commands and the quick deterministic
-smoke-scan alternative (phases 0/5/14 only, no agents).
+smoke-scan alternative (prefilter + report only, no agents).
+
+### Notable phases beyond the earlier walkthrough
+
+- **`route-census`** inventories routes/entry points **from source**, independent of what recon
+  claims — an unnamed route still appears as a gap even if no agent ever mentions it.
+  `recall-gate` right after recon closes the loop deterministically; a separate
+  `agents/recall-adversary.md` (opus) judges omissions recon's claims-based phase-adversary gate
+<!-- openwiki: broken internal link [agents.md#phase-2--recon--architecture--threat-model] heading anchor "phase-2--recon--architecture--threat-model" does not exist in "agents.md". Fix the href or restore the target, then delete this comment. -->
+  cannot see (see [agents](agents.md#phase-2--recon--architecture--threat-model)).
+- **`demote-noise`** is a second pass of the same noise-class demotion `prefilter` already runs
+  once, re-applied before red team sees the finding set — catching anything that reached
+  candidate status later in the pipeline (e.g. via `prove`'s own findings).
+- **`prove`** is opt-in (`scan_options.prove_findings`, absent/false by default) and is the
+  **only** phase permitted to execute target-derived code, and only out-of-tree under
+  `ws.repro` — the target's own working tree is never touched. See `docs/decisions/2026-08-31-prove-lane-execution.md`
+  for the three conditions a proof must satisfy before it promotes a finding, and the rejected
+  alternatives (no sandbox on darwin; a null `receipt_tier` on a reproduction-only confirmation).
+- **`artifact-gate` → `artifact-review` → `artifact-consistency`** is a three-layer terminal
+  check on the *rendered output itself*, distinct from the finding-level FP ladder: a
+  deterministic self-check (no leftover placeholder, every finding has a detail file and a
+  red-team directive), an opus adversary judging whether the report tells the truth about what
+  the run found (claim-to-evidence, impact honesty, red-team coverage), then a deterministic
+  reconciliation that every cross-reference resolves and the self-score doesn't contradict the
+  report. None of the three can delete a receipt-backed finding — only demote severity or flag an
+  open question, same safety contract as everywhere else.
 
 ## The phase-adversary gate
 
@@ -93,6 +141,18 @@ from the basename-fallback note. Survivors go to `agents/phase-adversary.md` wit
 verdicts are applied back to the phase artifact and recorded with `build_gate_record` /
 `write_gate_record` into `kb/gates/<phase>.json`. Same independence guard as `validate.md`:
 opus, a different model family than the sonnet producer.
+
+**Recon gets one extra adversary pass the other two phases don't:** after `phase-adversary.md`
+runs on recon, `agents/recall-adversary.md` (opus, fresh context) reads
+`sec_overlay.phase_gate.recall_claims(ws, profile, target_root=<T>)` plus `kb/route-census.json`
+and judges what recon **left out** — a framework the census table misses, an attack class the
+code implies with no matching indicator, or a route registered a second way. Because
+`phase-adversary.md`'s verdict tables are count-invariant (one verdict per input claim) and a
+recall row has no matching input claim by construction, this has to be a separate agent rather
+than folded into the first. Its own deterministic `recall-gate` phase (table above) records any
+gap it independently computes into `kb/coverage-ledger.json`, demoting `completeness` to
+`partial` — but an *adversary-only* `OMISSION` row the deterministic check didn't also catch has
+no automatic route into the ledger; a reviewer records that by hand as follow-up work.
 
 ## `scan_options` knobs
 
@@ -166,6 +226,8 @@ producer/adversary pair.
 
 - [Running an audit](running-an-audit.md) — the exact commands for each phase, the smoke-scan
   path, and environment prerequisites.
+- [Diff-scoped review mode](review-mode.md) — the separate, lighter `cli review` track for
+  pull-request review instead of a full audit pass.
 - [Agents](agents.md) — every prompt named above, its model tier, and the investigate gate
   ladder.
 - [Helpers](helpers.md) — the deterministic modules that implement every non-agent step.

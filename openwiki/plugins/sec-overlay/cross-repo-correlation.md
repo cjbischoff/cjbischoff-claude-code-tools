@@ -21,6 +21,16 @@ real four-repo campaign (`docs/plans/2026-08-07-cross-repo-correlation-design.md
 motivating case: control→enforcement handoffs and shared-dependency CVEs that were, before this
 capability existed, correlated by hand).
 
+## The product manifest
+
+`correlate/manifest.py` defines the two record types an operator hand-authors to describe a
+multi-repo product: `Member` (one repo or monorepo sub-service, with a `role` of
+`rbac-source`/`service-enforcer`/`infra`) and `DataChannel` — a declared data channel between
+two members, carrying a stable `id`, a `producer`/`consumer` member slug, `producer_site`/
+`consumer_site` as `file:line`, and a `medium` (`database`/`queue`/`file`/`shared-schema`,
+defaulting to `database`). `DataChannel` records are supplementary context for the edge builders
+below; they describe a manifest-declared channel, they do not themselves create a promotion.
+
 ## The correlation workspace and CLI
 
 ```bash

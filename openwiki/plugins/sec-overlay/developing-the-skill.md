@@ -21,10 +21,22 @@ uv run ty check                                    # static types
 uv run python -m sec_overlay.preflight             # tool availability
 ```
 
-The suite is 81 pytest files, 595 tests (helpers/README.md's Test coverage & contracts
-section). Two failures on a clean checkout are environmental, not code defects — see
+The suite is 142 pytest files, 1830 tests (see `helpers/tests/README.md` for the current exact
+count — it grows with nearly every change). Two failures on a clean checkout are environmental,
+not code defects — see
 [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for exactly
 which tests and why.
+
+A CI-only third check exists alongside this suite: `.github/workflows/sec-overlay-tests.yml`
+runs on every pull request touching `plugins/sec-overlay/skills/sec-overlay/helpers/`. It runs
+the full `uv run pytest -q` suite, then an **offline detection-regression gate**: it
+smoke-scans the committed `fixtures/vulnerable_repo` fixture and grades the seed corpus in
+`DETECTION` mode (`--grade-mode detection --only-local`) — whether a Tier-1 mechanical receipt
+located a ground-truth finding, not whether the full agentic pipeline would `confirm` it (a
+deterministic-only CI scan never reaches `confirmed`, since confirmation needs the adversarial
+LLM pass). A `locked` positive that stops being detected fails the job. This is a CI gate, not
+part of a real audit run — see the [bench harness](#the-bench-harness-dev-only-not-part-of-an-audit)
+below for the broader dev-only precision/recall tooling it draws its grading from.
 
 ## The stdlib-only rule
 
@@ -64,12 +76,14 @@ FP rate. Its **regression gate**: a `locked` finding that stops being detected f
 python -m bench.run --corpus bench/corpus_seed --run-dir /tmp/bench --workspaces <dir>
 ```
 
-## The semgrep rules submodule
+## The vendored semgrep ruleset (not a submodule)
 
-`helpers/rules/semgrep/` is a git submodule. Clone this repository with `--recurse-submodules`,
-or run `git submodule update --init --recursive` afterward — see
-[running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run) for the test
-that fails without it.
+`helpers/rules/semgrep/` is a **gitignored, shallow-cloned** directory
+(`git clone --depth 1 https://github.com/semgrep/semgrep-rules rules/semgrep`), not a tracked
+git submodule — see [running an audit](running-an-audit.md#environment-prerequisites-for-a-full-run)
+for the exact command and the test that fails without it. `preflight.py` recreates this
+directory from scratch on every remediation run, so never commit a first-party rule under it;
+first-party rules belong in the tracked `rules/absence/` pack instead.
 
 ## The folder-README-tracks-code rule, inside this skill
 
@@ -80,10 +94,10 @@ that has a *tracked* `README.md` — no skill-specific exception. Inside
 
 - [`agents/README.md`](/plugins/sec-overlay/skills/sec-overlay/agents/README.md) — every LLM
   prompt: role, model tier, inputs/outputs, the gate ladder, the `classes/` extensions.
-- [`helpers/README.md`](/plugins/sec-overlay/skills/sec-overlay/helpers/README.md) — the ~70
+- [`helpers/README.md`](/plugins/sec-overlay/skills/sec-overlay/helpers/README.md) — the ~100
   Python modules grouped by job, the CLI-callable list, the finding schema contract.
 - [`references/README.md`](/plugins/sec-overlay/skills/sec-overlay/references/README.md) — the
-  rule book: the 12 prompt-constants blocks, schemas, crypto YAMLs.
+  rule book: the prompt-constants blocks, schemas, crypto YAMLs.
 - Plus the nested folder READMEs one level deeper:
   `helpers/sec_overlay/README.md`, `helpers/tests/README.md`, `helpers/bench/README.md`,
   `helpers/rules/README.md`, `references/asvs/README.md`, `references/codeguard/README.md`,
@@ -101,6 +115,7 @@ for why the repo-root prek hook is the one that matters.
 
 - [Helpers](helpers.md) — the module map these tests exercise.
 - [Agents](agents.md) — the prompt structure `test_wiring.py`/`test_docs_invariants.py` guard.
+- [Diff-scoped review mode](review-mode.md) — the `review_*` modules' own focused tests.
 - [Commit governance](../../governance/hooks-and-commits.md) — the doc-update-guard hook and
   the legacy skill-local hook.
 - [Running an audit](running-an-audit.md) — the environment prerequisites these tests reveal

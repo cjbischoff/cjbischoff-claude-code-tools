@@ -55,13 +55,14 @@ write never silently loses a finding.
 uv run python -m sec_overlay.preflight
 ```
 
-`helpers/sec_overlay/preflight.py`'s `check_tools()` checks for six binaries: `semgrep`,
-`codeql`, `tree-sitter`, `ast-grep`, `osv-scanner`, and `gitleaks`. Three of them —
-`tree-sitter`, `osv-scanner`, `gitleaks` (the `_OPTIONAL` set) — are **optional**: a scan
-degrades gracefully and logs them as skipped rather than crashing preflight. The other three —
-`semgrep`, `codeql`, `ast-grep` — are required backends the scan depends on. `preflight`
-prints the exact install command for anything missing. **It never installs — the operator runs
-the printed commands.**
+`helpers/sec_overlay/preflight.py`'s `check_tools()` checks for seven binaries: `semgrep`,
+`rg` (ripgrep), `codeql`, `tree-sitter`, `ast-grep`, `osv-scanner`, and `gitleaks`. Three of
+them — `tree-sitter`, `osv-scanner`, `gitleaks` (the `_OPTIONAL` set) — are **optional**: a scan
+degrades gracefully and logs them as skipped rather than crashing preflight. The other four —
+`semgrep`, `rg`, `codeql`, `ast-grep` — are required: `rg` backs the route-census phase and the
+structural index, not just an SAST backend, and its absence fails preflight the same as a
+missing `semgrep` or `codeql`. `preflight` prints the exact install command for anything
+missing. **It never installs — the operator runs the printed commands.**
 
 The report it prints also lists which **CodeQL query packs** are installed. This is the sharpest
 edge in the whole setup: **the `codeql` binary being present does not mean the per-language
@@ -81,11 +82,18 @@ stated identically in `SKILL.md` and the skill's own [`CLAUDE.md`](/plugins/sec-
 
 A clean checkout is missing three things a full audit needs:
 
-1. **The semgrep rules submodule.** `rules/semgrep/` must be checked out:
-   `git submodule update --init --recursive`. Without it, semgrep has no rules and
-   `test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` fails.
+1. **The vendored semgrep ruleset.** `rules/semgrep/` is a **gitignored, shallow-cloned**
+   directory, not a tracked git submodule:
+   `git clone --depth 1 https://github.com/semgrep/semgrep-rules rules/semgrep` (the exact
+   command `preflight.py`'s `_vendor_cmd()` prints, targeted at `default_rules_dir()` so it is
+   correct regardless of the operator's CWD). Without it, semgrep has no rules and
+   `test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` fails. Never write a
+   first-party rule under `rules/semgrep/` itself — `preflight.py` recreates that directory with
+   a fresh shallow clone, which deletes anything placed there; first-party rules belong in the
+   tracked `rules/absence/` pack instead (see [references](references.md)).
 2. **External tool binaries.** `uv run python -m sec_overlay.preflight` must show semgrep,
-   codeql (+ language packs), ast-grep, osv-scanner present.
+   ripgrep, codeql (+ language packs), and ast-grep present (the four required backends —
+   `tree-sitter`/`osv-scanner`/`gitleaks` degrade gracefully when absent).
 3. **The bench corpus is local-only.** `bench/corpus_seed/*.json` is gitignored (it contains
    confirmed vulnerabilities from private code). Its absence fails
    `test_bench.py::test_seed_corpus_is_valid` and
@@ -94,15 +102,26 @@ A clean checkout is missing three things a full audit needs:
    to seed it locally.
 
 **The two env-only failures on a clean checkout are environmental, not code defects** — do not
-"fix" them by committing the submodule contents or fabricating seed data:
+"fix" them by committing the vendored ruleset or fabricating seed data:
 `tests/test_bench.py::test_seed_corpus_is_valid` (gitignored bench corpus) and
-`tests/test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` (excluded semgrep
-submodule). The skill `CLAUDE.md` §2 states this explicitly.
+`tests/test_preflight.py::test_report_finds_vendored_rules_regardless_of_cwd` (excluded vendored
+semgrep rules). The skill `CLAUDE.md` §2 states this explicitly.
+
+## A separate, lighter track: diff-scoped review
+
+The two paths above are both full-audit paths. For reviewing just the files one pull request
+changes, `sec_overlay.cli review` runs a distinct, lighter pipeline with its own
+prepare/dispatch/consume loop and no `PHASE_TABLE` — see
+[diff-scoped review mode](review-mode.md).
 
 ## The do-not-execute-the-target invariant
 
-The harness never runs, builds, or modifies the code it is auditing. This holds at every phase
-that touches code:
+The harness never runs, builds, or modifies the code it is auditing, with one narrow, opt-in
+exception: the `prove` phase (phase 24, off by default — see
+[pipeline](pipeline.md#notable-phases-beyond-the-earlier-walkthrough)), which builds and runs
+only out-of-tree, target-*derived* code under `ws.repro` to confirm a finding no static receipt
+can settle. The target's own working tree is never built, run, or modified by any phase,
+including `prove`. This holds at every other phase that touches code:
 
 - **Static analysis only.** Every SAST backend (`sast.py`, `codeql.py`, `sca.py`, `secrets.py`)
   parses source or scans dependency manifests; none of them execute the target.
@@ -122,7 +141,13 @@ that touches code:
   `agents/redteam-adversary.md` + `sec_overlay.redteam` produce `redteam-plan.md`: a
   prioritization table, manual test directives with `$SHELL_VAR` payloads (never literal
   secrets), and runtime-validation gaps — an *operator* runs these against a live system by
-  hand. **The harness itself never executes the target.**
+  hand. **The harness itself never executes the target's own tree.**
+- **`prove` is the one phase permitted to execute anything, and only out-of-tree.** Gated by
+  `scan_options.prove_findings` (absent/false by default, so a normal audit never runs it), all
+  building and running happen under `ws.repro`, never the target's own checkout. A proof
+  promotes a finding only when the agent drove a real entry point (`scope: entrypoint`), the
+  class has a wrapper-decidable oracle, and the oracle observed the effect; anything weaker
+  records a degradation and leaves the finding where it was.
 
 ## Related pages
 

@@ -9,9 +9,11 @@ tags: [marketplace, claude-plugin, manifest, plugin-layout]
 
 This repository is a **Claude Code plugin marketplace**: a distribution point for personal
 Claude Code plugins, not an application with a runtime, HTTP API, or database. The unit that
-Claude Code installs is a **plugin directory** under [`plugins/`](../../plugins/README.md) — for
-this repository, that is a single plugin, `sec-overlay` (see
-[sec-overlay overview](../plugins/sec-overlay/overview.md)).
+Claude Code installs is a **plugin directory** under [`plugins/`](../../plugins/README.md) — this
+repository ships three: `sec-overlay` (see
+[sec-overlay overview](../plugins/sec-overlay/overview.md)), `plainspoken` (see
+[plainspoken](../plugins/plainspoken.md)), and `readme-keeper` (see
+[readme-keeper](../plugins/readme-keeper.md)).
 
 ## The marketplace manifest
 
@@ -26,27 +28,35 @@ this repository, that is a single plugin, `sec-overlay` (see
   - `source` — a relative path to the plugin directory, e.g. `./plugins/sec-overlay`.
   - `description` — shown alongside the plugin in marketplace listings.
 
-Today the array has exactly one entry, `sec-overlay`, sourced from `./plugins/sec-overlay`.
-Adding a second plugin means adding both a new `plugins/<name>/` directory and a matching
-entry here — CodeRabbit's `**/.claude-plugin/*.json` path instruction (see
-[code review](../governance/code-review.md)) checks that every plugin directory has a
-marketplace entry.
+Today the array has three entries — `sec-overlay`, `plainspoken`, `readme-keeper` — each sourced
+from its own `./plugins/<name>` directory. Adding another plugin means adding both a new
+`plugins/<name>/` directory and a matching entry here — CodeRabbit's `**/.claude-plugin/*.json`
+path instruction (see [code review](../governance/code-review.md)) checks that every plugin
+directory has a marketplace entry. [`docs/templates/plugin/`](/docs/templates/plugin/) is the
+new-plugin scaffold: copy it to `plugins/<name>/`, replace every `{{PLACEHOLDER}}` marker, add
+the `marketplace.json` entry, run `claude plugin validate .`, and seed the new plugin's
+`CHANGELOG.md` at `0.1.0` (root [`CLAUDE.md`](/CLAUDE.md) "New plugin" checklist) — this is how
+`plainspoken` and `readme-keeper` were both added onto the original `sec-overlay`-only
+marketplace.
 
 ## Installing from this marketplace
 
 ```
 /plugin marketplace add cjbischoff/cjbischoff-claude-code-tools
 /plugin install sec-overlay@cjbischoff-claude-code-tools
+/plugin install plainspoken@cjbischoff-claude-code-tools
+/plugin install readme-keeper@cjbischoff-claude-code-tools
 ```
 
 The first command registers this repository as a marketplace source (Claude Code reads
-`.claude-plugin/marketplace.json`); the second installs the named plugin from it. This is the
-literal install path documented in the root [`README.md`](/README.md).
+`.claude-plugin/marketplace.json`); each `install` line installs one named plugin from it. This
+is the literal install path documented in the root [`README.md`](/README.md).
 
 ## Plugin directory layout and the plugin manifest
 
 Each plugin lives entirely under `plugins/<name>/` (`plugins/README.md`'s Directory Guide
-entry: "one directory per distributed plugin"). For `sec-overlay`:
+entry: "one directory per distributed plugin"). `sec-overlay` is the deepest, with a Python
+helper core alongside its skill:
 
 ```
 plugins/sec-overlay/
@@ -60,13 +70,20 @@ plugins/sec-overlay/
     references/
 ```
 
-`plugins/sec-overlay/.claude-plugin/plugin.json` is the **plugin manifest**:
+`plainspoken` and `readme-keeper` follow the same `.claude-plugin/plugin.json` +
+`skills/<name>/SKILL.md` shape, but carry their executable logic as a single stdlib-only
+script under `skills/<name>/scripts/` (`lint.py`, `check.py`) instead of a Python package —
+see [plainspoken](../plugins/plainspoken.md) and [readme-keeper](../plugins/readme-keeper.md).
+
+`plugins/sec-overlay/.claude-plugin/plugin.json` is the **plugin manifest** (shape shown; the
+`version` field is live state that bumps on every shipping-file change, so read the file itself
+for the current value rather than trusting a number pinned in prose):
 
 ```json
 {
   "name": "sec-overlay",
   "description": "Agentic security-audit harness: runs SAST, investigates candidates with multi-agent gates, and emits SARIF + Markdown reports.",
-  "version": "0.2.0",
+  "version": "2.8.29",
   "author": { "name": "Christopher Bischoff" }
 }
 ```
@@ -110,6 +127,7 @@ to those files inside the plugin's own instructions must be relative to the plug
 
 - [Validation and versioning](validation-and-versioning.md) — `claude plugin validate .` and
   the automatic semver bump rule.
-- [sec-overlay overview](../plugins/sec-overlay/overview.md) — what the one shipped plugin does.
+- [sec-overlay overview](../plugins/sec-overlay/overview.md), [plainspoken](../plugins/plainspoken.md),
+  [readme-keeper](../plugins/readme-keeper.md) — what each of the three shipped plugins does.
 - [Commit governance](../governance/hooks-and-commits.md) — the hooks that gate any change to
   this repository, including plugin files.

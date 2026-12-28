@@ -7,12 +7,16 @@ tags: [sec-overlay, security-audit, architecture, invariants]
 
 # sec-overlay overview
 
-`sec-overlay` is the one plugin this marketplace distributes: a self-contained,
-**agentic security-audit harness**. Point it at a codebase and it finds *actually-exploitable*
-vulnerabilities, then hands a security engineer artifacts they can act on: a threat model,
-per-finding evidence, a SARIF file, a Markdown report, and a manual runtime-test plan. It calls
-binary tools directly (no other Claude Code skills or plugins) and **never executes the
-scanned code**.
+`sec-overlay` is one of this marketplace's three distributed plugins (see
+[marketplace overview](../../marketplace/overview.md), [plainspoken](../plainspoken.md),
+[readme-keeper](../readme-keeper.md)): a self-contained, **agentic security-audit harness**.
+Point it at a codebase and it finds *actually-exploitable* vulnerabilities, then hands a
+security engineer artifacts they can act on: a threat model, per-finding evidence, a SARIF
+file, a Markdown report, and a manual runtime-test plan. It calls binary tools directly (no
+other Claude Code skills or plugins) and, with one narrow, explicit exception, **never executes
+the scanned code**: the opt-in `prove` phase (absent/off by default) may build and run
+target-derived code, strictly out-of-tree, to confirm a finding no static receipt alone can
+settle — see [pipeline](pipeline.md#notable-phases-beyond-the-earlier-walkthrough).
 
 The core idea, in the skill's own words: *run cheap mechanical tools to find candidates, use
 LLM agents to investigate whether each candidate is real, and never let an LLM's opinion alone
@@ -55,7 +59,7 @@ flowchart TB
             A1["~30 LLM prompts:<br/>producer (sonnet) vs adversary (opus)"]
         end
         subgraph HP["helpers/ - the MACHINE"]
-            H1["~70 stdlib-only Python modules:<br/>run SAST, enforce gates, write reports"]
+            H1["~100 stdlib-only Python modules:<br/>run SAST, enforce gates, write reports"]
         end
     end
     TARGET[("target codebase<br/>read-only")]
@@ -91,9 +95,10 @@ step. See [pipeline](pipeline.md) for the full phase-by-phase flow, and
 
 These hold everywhere and are enforced in code where possible, in prompts otherwise:
 
-1. **Never executes or modifies the reviewed source.** Static analysis only. Patches are
-   applied to a *throwaway copy* to verify them (see `verify.py` in [helpers](helpers.md))
-   — the repo's own files are never run or edited. See
+1. **Never executes or modifies the reviewed source.** The target's own working tree is never
+   run or edited. Patches are applied to a *throwaway copy* to verify them (see `verify.py` in
+   [helpers](helpers.md)); the one exception, the opt-in `prove` phase, builds and runs only
+   out-of-tree, derived code (`ws.repro`), never the target's own files. See
    [running an audit](running-an-audit.md#the-do-not-execute-the-target-invariant) for how this
    holds end to end, including the red-team plan.
 2. **Writes only its own sidecar.** All output lives in an in-repo, self-ignoring
@@ -116,18 +121,20 @@ Everything a security engineer receives lands in `<target>/.sec-overlay/<slug>/`
 
 | Path | Contents |
 |---|---|
-| `kb/scan-profile.json` | recon output: languages, frameworks, `attack_surface`, `sast_plan`, `subsystems` |
-| `kb/architecture.md` + `kb/entities/*.md` | components, data flows, trust boundaries |
-| `kb/THREAT_MODEL.md` | attacker profiles + the prioritized hunt list |
+| `kb/route-census.json` | code-derived route/entry-point inventory, independent of recon's own claims |
+| `kb/scan-profile.json` | recon output: languages, frameworks, `attack_surface`, `sast_plan`, `dependency_sinks`, `subsystems` |
+| `architecture/` | C4 diagrams + runtime-view sequences + `arc42.md` — the canonical structural source |
+| `threat-model/` | `dfd.mmd` (derived from the container diagram) + attack sequences + `threat-model.md` (CVSS v4.0 findings table + hunt list) |
 | `kb/context.json` | the repo's own docs distilled, trust-tagged (`untrusted-doc` / `prior-scan`) |
 | `kb/graph.json` | the Tier-1/Tier-2 code graph (reachability substrate) |
-| `kb/gates/<phase>.json` | adversary verdict audit trail per gated phase |
+| `kb/gates/<phase>.json` | adversary verdict audit trail per gated phase, including `arch-gate.json`/`tm-gate.json` (deterministic diagram/prose checks) |
 | `kb/coverage-ledger.json` | surface-completeness ledger; blocks `complete` while gaps remain |
 | `kb/discovery-ledger.json` | investigate saturation state (waves, `terminal_reason`) |
-| `findings/<id>.json` | every finding, all statuses — evidence, reachability, CVSS, patch diff |
+| `findings/<id>.json` | every finding, all statuses — evidence, reachability, CVSS v4.0, patch diff |
 | `report.sarif` | SARIF 2.1.0 (confirmed/fixed) |
 | `report.md` | human report, built from `finding-template.md`; links `redteam-plan.md` |
 | `redteam-plan.md` | manual runtime test plan — the engineer's follow-up |
+| `kb/gates/artifact-gate.json`, `artifact-review.json` | the terminal self-check + opus-adversary verdict on the rendered report itself |
 | `state.json` | campaign state (pass number, pinned SHA, stages) |
 | `MEMORY.md`, `learnings/` | durable per-repo memory across runs |
 
@@ -137,6 +144,7 @@ described in [helpers](helpers.md)) and the skill `CLAUDE.md`'s §5.
 ## Related pages
 
 - [Pipeline](pipeline.md) — the full phase order with a grounded flowchart.
+- [Diff-scoped review mode](review-mode.md) — the lighter `cli review` track for pull requests.
 - [Agents](agents.md) — every LLM prompt, its model tier, and the investigate gate ladder.
 - [Helpers](helpers.md) — the Python core, module map, and CLI-callable list.
 - [References](references.md) — the rule book: prompt constants, schemas, crypto policy.

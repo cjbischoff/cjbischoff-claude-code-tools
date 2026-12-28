@@ -69,6 +69,21 @@ to this repository's governance:
   declares only `contents: write` and `pull-requests: write`, the minimum needed to open the
   update PR (see [security automation](security-automation.md#the-default-read-only-workflow-token)).
 
+## The `.openwiki-history.md` change digest (update runs)
+
+`.openwikiignore` restricts the OpenWiki agent's shell access during a run to a small allow
+list (`pwd`, `git rev-parse HEAD`, and deleting its own plan file) — it cannot run `git log` or
+`git diff` to see what changed since the last documented commit. `scripts/openwiki-history-digest.sh`
+closes that gap: CI runs it before invoking an `--update`, and it writes `.openwiki-history.md`
+at the repository root — one line per non-merge commit in the baseline-to-HEAD range (newest
+first), plus the net list of changed files across that range (excluding `openwiki/` itself,
+which the agent inspects directly). Both lists are capped (`OPENWIKI_HISTORY_MAX_COMMITS` /
+`OPENWIKI_HISTORY_MAX_FILES`, 400 each) and carry **no patches** — the digest routes the agent's
+attention to *what* changed; the agent still reads current source for *what the code does now*,
+never trusting a commit subject alone. See [`scripts/README.md`](/scripts/README.md) for the
+exact mechanics. A local `--update` run must execute `./scripts/openwiki-history-digest.sh`
+itself first, since there is no CI step to do it.
+
 ## `openwiki/INSTRUCTIONS.md` and `.openwikiignore`
 
 `openwiki/INSTRUCTIONS.md` is the **user-authored wiki brief** this page's sibling pages were
