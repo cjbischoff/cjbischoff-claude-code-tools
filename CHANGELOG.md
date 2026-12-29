@@ -13,6 +13,7 @@ This file follows the [Common Changelog](https://common-changelog.org) format:
 
 ### Added
 
+- Add the evals-kit plugin to the marketplace, with `.github/workflows/evals-kit-tests.yml`, which runs the plugin pytest and `node --test` suites on pull requests that change `plugins/evals-kit/`. The plugin is Apache-2.0 while the repo root is MIT.
 - Add the evals-kit shared-references decision (`docs/decisions/2026-12-29-evals-kit-shared-references.md`) and mark the evals-kit spec approved with all section 12 defaults accepted.
 - Add the evals-kit plugin spec (`docs/superpowers/specs/2026-11-01-evals-kit-plugin-design.md`): a draft design for porting nine eval skills from `ai-evals-course/evals-skills` under Apache-2.0.
 - Add the MIT `LICENSE` file that the README names.

@@ -1,0 +1,3 @@
+{"case_id": "c1", "input": {"query": "Reset my password", "lang": "en"}, "output": "Click **Forgot password**."}
+{"case_id": "c2", "input": {"query": "Cancel my order", "lang": "en"}, "output": "Order cancelled."}
+{"case_id": "c3", "input": {"query": "Where is my parcel", "lang": "de"}, "output": "It ships on Monday."}

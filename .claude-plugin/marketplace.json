@@ -21,6 +21,11 @@
       "name": "readme-keeper",
       "source": "./plugins/readme-keeper",
       "description": "Write a README from the code, keep it true with marker-based updates, check it offline for drift, and review it, without inventing facts."
+    },
+    {
+      "name": "evals-kit",
+      "source": "./plugins/evals-kit",
+      "description": "Error-analysis-first LLM evals: find failure modes in traces, label them, build and validate code and judge evaluators, audit pipelines, and evaluate RAG."
     }
   ]
 }

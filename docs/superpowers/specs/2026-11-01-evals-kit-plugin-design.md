@@ -151,7 +151,7 @@ Proceed? (yes/no)
 | Gate | Fires in | Side effect |
 |---|---|---|
 | G1 `run-pipeline` | generate-synthetic-data step 6 | Runs the user's pipeline on queries. States whether tools with side effects (email, booking) are disabled. |
-| G2 `start-server` | error-discovery, build-review-interface | Starts the review server on 127.0.0.1 and opens a browser. |
+| G2 `start-server` | error-discovery, build-review-interface | Starts the review server on 127.0.0.1 and prints the URL. The user opens it. |
 | G3 `reindex` | evaluate-rag chunking grid | Re-indexes the corpus once per grid cell. |
 | G4 `paid-calls` | realism scoring, synthetic QA, every judge run (sample, dev, test, production), depth subagent scans | LLM or embedding calls. `Cost: unknown` when no price is known. The plugin never invents a price. |
 
@@ -653,7 +653,7 @@ pytest for Python and `node --test` for client logic (`js/app.test.js`). Tests n
 | Smoke 2 | In a fixture, ask for error analysis non-interactively. Expect gate G2 text, no server started, a printed launch command. |
 | Smoke 3 | Run `review_server.py serve`, then arm `watch_annotations.py` through the Monitor tool. Add an annotation with `curl`. Confirm one notification arrives. Let the deadline pass and confirm the skill re-arms. |
 | Smoke 4 | Run `evalstats.py` on a 100-label fixture end to end: split, metrics, ci. |
-| Node tests | `node --test plugins/evals-kit/tests/js` (needs Node, dev only). |
+| Node tests | `node --test plugins/evals-kit/tests/js/*.test.js` (needs Node, dev only; Node 24 rejects a directory argument). |
 | CI | `.github/workflows/evals-kit-tests.yml` runs pytest and node tests on the PR. |
 | Manual | Browser pass of the review app at 1280 px: Content, Map, Progress. Labeling keys inactive in the notes field. A trace holding `<script>` renders as text. |
 | Eval cases | Run `evals/cases.json` on Haiku, Sonnet, Opus by hand. Record in the PR. |
