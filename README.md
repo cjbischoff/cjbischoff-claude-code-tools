@@ -79,7 +79,7 @@ Each folder below has its own README.md describing what it holds, its naming con
 | `plugins/sec-overlay/skills/sec-overlay/agents/` | LLM subagent prompts for the investigate/validate/patch phases |
 | `plugins/plainspoken/` | plainspoken writing plugin: one skill (`skills/plainspoken/`), six slash commands, four read-only lens agents (`agents/`), the stdlib `lint.py`, tests, development-only evals, and `NOTICE.md` for the adapted MIT sources (clarity, work-humanizer, humanizer) |
 | `plugins/readme-keeper/` | readme-keeper plugin: one skill (`skills/readme-keeper/`), four slash commands, the stdlib `check.py`, a CI workflow template, fixture-based tests, development-only evals, and `NOTICE.md` for the adapted MIT sources |
-| `docs/` | Design specs (`docs/superpowers/specs/`) and implementation plans (`docs/superpowers/plans/`) for sec-overlay, plainspoken, and readme-keeper. `docs/README.md` lists each one with a summary. |
+| `docs/` | Design specs (`docs/superpowers/specs/`) and implementation plans (`docs/superpowers/plans/`) for sec-overlay, plainspoken, readme-keeper, and evals-kit. `docs/README.md` lists each one with a summary. |
 | `docs/decisions/` | Architecture decisions, one file each, in the Decision / Context / Alternatives / Reasoning / Trade-offs / Supersedes form. `docs/decisions/INDEX.md` lists them. |
 | `docs/templates/plugin/` | New-plugin skeleton copied to `plugins/<name>/` and filled in per the root `CLAUDE.md` "New plugin" checklist |
 | `.pre-commit-config.yaml` | prek hook config: doc-update guard + commit message check |

@@ -13,6 +13,7 @@ This file follows the [Common Changelog](https://common-changelog.org) format:
 
 ### Added
 
+- Add the evals-kit plugin spec (`docs/superpowers/specs/2026-11-01-evals-kit-plugin-design.md`): a draft design for porting nine eval skills from `ai-evals-course/evals-skills` under Apache-2.0.
 - Add the MIT `LICENSE` file that the README names.
 - Add `.github/workflows/readme-keeper-tests.yml`: on pull requests that change `plugins/readme-keeper/`, it runs the plugin pytest suite.
 - Add the readme-keeper plugin to the marketplace.
