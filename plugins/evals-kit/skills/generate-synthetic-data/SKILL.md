@@ -47,7 +47,7 @@ tuples.py generate DIMENSIONS --n N [--seed 0] [--exclude FILE] [--prune FILE] -
 | 2 | Run `tuples.py count`. Draw 20 tuples with `tuples.py generate --n 20`. Show them to the user. | The user said the 20 are plausible, and they cover each value at least once. Otherwise the user edited the dimensions and you drew again. |
 | 3 | Optional prune. Gate G4 first. The LLM writes the ids of unrealistic tuples to `prune.json`. Add every id the user rejects. Draw the 20 again with `--prune prune.json`. | `tuples.jsonl` holds no id the user rejected. |
 | 4 | Draw the batch: `tuples.py generate --n 100 --exclude tuples.jsonl --out tuples.batch.jsonl`. Add `--prune prune.json` when the file exists. Append the batch to `tuples.jsonl`, then delete `tuples.batch.jsonl`. | The tuples cover the batch size or the whole product, whichever is smaller. |
-| 5 | Turn each tuple into a query with a second prompt (`references/prompts.md`). Score realism from 1 to 5 (gate G4). Set `kept` to true for scores at or above `REALISM_MIN`. | Every line of `queries.jsonl` carries `kept`. |
+| 5 | Turn each tuple into a query with a second prompt (`references/prompts.md`). Score realism from 1 to 5 (gate G4). Set `kept` to true for scores at or above `REALISM_MIN`. | Every line of `queries.jsonl` carries `kept`. It is `null` when realism scoring did not run. |
 | 6 | Gate G1. Run the kept queries through the pipeline. Write `evals/traces/synthetic.jsonl`. | The file holds at least 100 traces, or the product is exhausted. |
 
 Notes for the steps:
@@ -75,7 +75,7 @@ Proceed? (yes/no)
 
 ## Non-interactive runs
 
-In a run with no user (`claude -p`), no answer arrives, so every gate means "no". Build `dimensions.json`, `tuples.jsonl`, and `queries.jsonl` from the input you have. Leave realism scoring and the pipeline run undone. Print the pipeline command the user must run later, inside the gate G1 block. State which steps did not run and which hypotheses the user did not confirm. Never say a step ran when it did not.
+In a run with no user (`claude -p`), no answer arrives, so every gate means "no". Build `dimensions.json`, `tuples.jsonl`, and `queries.jsonl` from the input you have. Write each line of `queries.jsonl` with `realism` and `kept` set to `null`, because realism scoring did not run. Leave the pipeline run undone. Print the pipeline command the user must run later, inside the gate G1 block. State which steps did not run and which hypotheses the user did not confirm. Never say a step ran when it did not.
 
 ## Hand-off
 

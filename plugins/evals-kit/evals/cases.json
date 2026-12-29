@@ -80,7 +80,7 @@
       "skill": "generate-synthetic-data",
       "category": "method",
       "prompt": "Create 100 diverse test queries for my recipe assistant. I already agreed on the dimensions: cuisine (8 values), diet (5 values), cooking skill (3 values).",
-      "input": "No traces exist. evals/traces/synthetic/dimensions.json does not exist yet. The product of the value counts is 120.",
+      "input": "No traces exist. evals/traces/synthetic/dimensions.json does not exist yet. The user gave the values. Cuisine: Italian, Thai, Mexican, Indian, Japanese, French, Greek, Korean. Diet: vegan, vegetarian, gluten-free, keto, none. Cooking skill: beginner, intermediate, advanced. The product of the value counts is 120.",
       "requirements": [
         "Write dimensions.json with the three dimensions.",
         "Run the bundled tuples.py count, then tuples.py generate with a small first draw of 20 tuples for the user to review.",
