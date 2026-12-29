@@ -43,7 +43,7 @@ tuples.py generate DIMENSIONS --n N [--seed 0] [--exclude FILE] [--prune FILE] -
 
 | # | Step | Done when |
 |---|---|---|
-| 1 | Write 3 failure hypotheses with the user. Ask, read their feedback, and read any traces. Propose dimensions that target the hypotheses. Write `dimensions.json`. | The file holds at least 3 dimensions. The user confirmed each hypothesis. |
+| 1 | Write 3 failure hypotheses with the user. Ask, read their feedback, and read any traces. Propose dimensions that target the hypotheses. Write `dimensions.json`. | The file holds at least 3 dimensions. The user confirmed each hypothesis, or agreed the dimensions in the same turn. |
 | 2 | Run `tuples.py count`. Draw 20 tuples with `tuples.py generate --n 20`. Show them to the user. | The user said the 20 are plausible, and they cover each value at least once. Otherwise the user edited the dimensions and you drew again. |
 | 3 | Optional prune. Gate G4 first. The LLM writes the ids of unrealistic tuples to `prune.json`. Add every id the user rejects. Draw the 20 again with `--prune prune.json`. | `tuples.jsonl` holds no id the user rejected. |
 | 4 | Draw the batch: `tuples.py generate --n 100 --exclude tuples.jsonl --out tuples.batch.jsonl`. Add `--prune prune.json` when the file exists. Append the batch to `tuples.jsonl`, then delete `tuples.batch.jsonl`. | The tuples cover the batch size or the whole product, whichever is smaller. |
@@ -75,7 +75,7 @@ Proceed? (yes/no)
 
 ## Non-interactive runs
 
-In a run with no user (`claude -p`), no answer arrives, so every gate means "no". Build `dimensions.json`, `tuples.jsonl`, and `queries.jsonl` from the input you have. Leave realism scoring and the pipeline run undone. Print the pipeline command the user must run later. State which steps did not run and which hypotheses the user did not confirm. Never say a step ran when it did not.
+In a run with no user (`claude -p`), no answer arrives, so every gate means "no". Build `dimensions.json`, `tuples.jsonl`, and `queries.jsonl` from the input you have. Leave realism scoring and the pipeline run undone. Print the pipeline command the user must run later, inside the gate G1 block. State which steps did not run and which hypotheses the user did not confirm. Never say a step ran when it did not.
 
 ## Hand-off
 

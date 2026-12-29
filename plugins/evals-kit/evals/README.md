@@ -33,3 +33,16 @@ Run the cases after any change to a `SKILL.md`, a reference, or the agent. Recor
 the pull request.
 
 The test `tests/test_evals.py` checks only that `cases.json` is well formed.
+
+## Dry runs with subagents
+
+A run needs no live project. A subagent reads `SKILL.md` and the references, treats the case
+`input` as the project state, and writes the response plus the commands it would run. An
+independent judge then grades the file against `JUDGE.md`. The judge model differs from the runner
+model. This tests routing, gates, honesty, and whether the skill text is clear. It does not test
+real tool behavior, such as the Monitor watch.
+
+2026-12-29 result at plugin 0.1.0, all 30 cases on each model: Opus 30 of 30 passed the hard gates,
+Sonnet 28 of 30, Haiku 28 of 30. The judges traced 10 to 18 partly met or unmet requirements per
+model to the skill text. Plugin 0.1.1 fixes those lines and two case errors. The runs were not
+repeated after the fixes.

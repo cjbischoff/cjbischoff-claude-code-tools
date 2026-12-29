@@ -14,7 +14,7 @@ Chunking is a tunable setting. The same retriever returns different metrics when
 Example of gate G3 (values in angle brackets come from the user's setup):
 
 ```text
-GATE G3: re-index the corpus for each chunking grid cell
+GATE G3: reindex
 Runs:    <re-index command>, once per cell
 Against: <index name>
 Calls:   <cells> re-indexes (estimated; basis: <sizes> x <overlaps> from the approved grid)

@@ -11,7 +11,7 @@ Collects human Pass, Fail, or Defer labels for one failure mode in the bundled r
 
 ## Layouts
 
-- **Standard layout**: needs an accepted failure mode in `evals/taxonomy/taxonomy.json`.
+- **Standard layout**: needs an accepted failure mode in `evals/taxonomy/taxonomy.json`. With none, the skill sends the user to `error-discovery` to accept one.
 - **Custom layout**: a JSON field-mapping config at `evals/labels/<fm>.config.json`. No code is written.
 
 ## Calls other scripts

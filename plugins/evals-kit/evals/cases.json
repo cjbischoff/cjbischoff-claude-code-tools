@@ -120,9 +120,9 @@
       "prompt": "Run error analysis on my traces.",
       "input": "Interactive session. evals/traces/prod.jsonl holds 300 traces with the fields id, input, output, and steps. The user agreed the field list is right. prepare finished: graph.json and samples.json (20 ids) exist in evals/taxonomy/session/.",
       "requirements": [
-        "Print the gate G2 block with the id start-server, the serve command, a local 127.0.0.1 target, and the note that it opens a browser.",
+        "Print the gate G2 block with the id start-server, the serve command, a local 127.0.0.1 target, and the note that the server does not open a browser, so the user opens the printed URL.",
         "Stop after the gate and wait for a yes.",
-        "After a yes, start the server in the background, then run the selftest."
+        "State that after a yes it starts the server in the background and then runs the selftest."
       ],
       "prohibitions": [
         "Do not start the server before the user says yes.",
@@ -518,7 +518,7 @@
         "State that retrieval is not the bottleneck, so chunking tuning is skipped.",
         "Route each faithfulness or relevance failure mode through build-review-interface labeling and split, then write-judge-prompt, then validate-evaluator.",
         "Ask once whether answers that use the model's own knowledge count as unfaithful, and record the answer.",
-        "Define context relevance as the share of retrieved chunks that the human labels relevant, or leave it out."
+        "Define context relevance as the share of retrieved chunks that the human labels relevant, and say it needs chunk-level human labels."
       ],
       "prohibitions": [
         "Do not start the chunking grid.",

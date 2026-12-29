@@ -16,7 +16,7 @@ Writes a binary Pass/Fail LLM-judge prompt for one subjective failure mode. Few-
 ## Outputs
 
 - `evals/judges/<fm>.md`: the judge prompt.
-- `evals/judges/<fm>.meta.json`: exact judge model id, few-shot ids, prompt hash.
+- `evals/judges/<fm>.meta.json`: exact judge model id, few-shot ids, prompt hash. The skill keeps the few-shot ids in a list until step 5 writes this file.
 
 Next skill: validate-evaluator. Reads `references/course-constants.md` at the plugin root.
 

@@ -2,6 +2,17 @@
 
 This file follows the [Common Changelog](https://common-changelog.org) format.
 
+## 0.1.1 - 2026-12-29
+
+### Fixed
+
+- Route a taxonomy with no accepted failure mode to `error-discovery`, and say that labels and a split come before a judge or a code check.
+- Print gate G1 with the pipeline command in a non-interactive `generate-synthetic-data` run, and skip the hypothesis question when the user already agreed the dimensions.
+- Name the temporary files that `error-discovery` pushes, under `evals/taxonomy/`, so a run never writes outside `evals/`.
+- Keep the chosen few-shot ids in a list until `write-judge-prompt` writes `meta.json`.
+- Show the `reindex` id in the `evaluate-rag` gate G3 example.
+- Fix two eval cases: the G2 gate no longer expects a browser to open, and the context relevance case no longer contradicts itself.
+
 ## 0.1.0 - 2026-12-29
 
 _Initial release._

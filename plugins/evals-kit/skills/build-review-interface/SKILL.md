@@ -23,7 +23,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/course-constants.md` before step 3. It ho
 
 Ask which layout the user needs.
 
-- **Standard layout**: needs `evals/taxonomy/taxonomy.json` with at least one `accepted` failure mode, and a trace file. If either is missing, use start to route.
+- **Standard layout**: needs `evals/taxonomy/taxonomy.json` with at least one `accepted` failure mode, and a trace file. If the taxonomy holds no `accepted` failure mode, use `error-discovery` to accept one. If the trace file is missing, use start to route.
 - **Custom layout**: for records that are not traces. Write `evals/labels/<fm>.config.json`:
 
 ```json

@@ -20,7 +20,7 @@ When the watch reports a note:
 1. Read `D/annotations.json`.
 2. Give each new note a candidate failure mode (open coding). Match an existing failure mode or create one.
 3. Merge candidates into failure modes (axial coding). Keep `id` kebab-case. A note you cannot place is "unsorted". Tell the user the count. Do not push it.
-4. Write the full working taxonomy to a temporary file outside `D`, then push it. A patterns push replaces the previous taxonomy:
+4. Write the full working taxonomy to `evals/taxonomy/push-patterns.json` (inside `evals/`, outside `D`), then push it. A patterns push replaces the previous taxonomy:
    `RS push --dir D --kind patterns <file>`
 
 The file shape:
@@ -38,7 +38,7 @@ After the user reviews a batch:
 
 1. Find clusters with no reviewed trace in `graph.json`.
 2. Pick samples from them. Always add a few random picks. The clusters may miss a dimension that matters.
-3. Read `D/samples.json`, add the new samples at the end, and write the full list to a temporary file. Push it with `RS push --dir D --kind samples <file>`. A samples push replaces the whole list, so a partial list drops the earlier samples. Use `reason` `breadth` or `random` for the new ones.
+3. Read `D/samples.json`, add the new samples at the end, and write the full list to `evals/taxonomy/push-samples.json`. Push it with `RS push --dir D --kind samples <file>`. A samples push replaces the whole list, so a partial list drops the earlier samples. Use `reason` `breadth` or `random` for the new ones.
 4. Tell the user what you added and why.
 
 ```json
@@ -58,7 +58,7 @@ Wait for 5 annotated traces of one failure mode before the first scan. Fewer not
    - `failure_mode_id` equals the id you gave the agent.
    - `trace_id` is in the list you gave the agent.
    - `quote` appears word for word in the content of that step.
-6. Set `state` to `pending` and give each item a unique `id`. Write the list to a temporary file. Push it with `RS push --dir D --kind suggestions <file>`.
+6. Set `state` to `pending` and give each item a unique `id`. Write the list to `evals/taxonomy/push-suggestions.json`. Push it with `RS push --dir D --kind suggestions <file>`.
 7. For a suggestion on a trace that is not in `samples.json`, add that trace to the full samples list with `reason` `suggestion` and push the list as in Breadth. Suggestions merge by `id` on push: a new id is added and an existing id is overwritten.
 
 ```json
