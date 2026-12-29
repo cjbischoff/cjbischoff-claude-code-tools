@@ -11,6 +11,7 @@ Add the marketplace once, then install the plugins you want:
 /plugin install sec-overlay@cjbischoff-claude-code-tools
 /plugin install plainspoken@cjbischoff-claude-code-tools
 /plugin install readme-keeper@cjbischoff-claude-code-tools
+/plugin install evals-kit@cjbischoff-claude-code-tools
 ```
 
 ## Plugins
@@ -20,6 +21,7 @@ Add the marketplace once, then install the plugins you want:
 | [sec-overlay](plugins/sec-overlay/) | Agentic security-audit harness: runs SAST, investigates candidates with multi-agent gates, and emits SARIF + Markdown reports. |
 | [plainspoken](plugins/plainspoken/) | Draft, rewrite, review, deep-review, brief, and lint prose so it is specific, useful, and the writer's own, without inventing facts. |
 | [readme-keeper](plugins/readme-keeper/) | Write a README from the code, keep it true with marker-based updates, check it offline for drift, and review it, without inventing facts. |
+| [evals-kit](plugins/evals-kit/) | Teach and run the error-analysis-first eval workflow: find failure modes in traces, label them, build and calibrate a code check or LLM judge, and estimate the true failure rate. Apache-2.0. |
 
 ## Development
 
@@ -29,6 +31,7 @@ prek run                      # run governance hooks
 cd plugins/sec-overlay/skills/sec-overlay/helpers && uv run pytest -q   # Python core tests
 cd plugins/plainspoken && uv run --with pytest pytest -q                 # plainspoken lint + eval schema tests
 cd plugins/readme-keeper && uv run --with pytest pytest -q                # readme-keeper checker + eval schema tests
+cd plugins/evals-kit && uv run --with pytest pytest -q                  # evals-kit scripts, review server, skill structure, eval schema
 ```
 
 ### OpenWiki
@@ -79,8 +82,9 @@ Each folder below has its own README.md describing what it holds, its naming con
 | `plugins/sec-overlay/skills/sec-overlay/agents/` | LLM subagent prompts for the investigate/validate/patch phases |
 | `plugins/plainspoken/` | plainspoken writing plugin: one skill (`skills/plainspoken/`), six slash commands, four read-only lens agents (`agents/`), the stdlib `lint.py`, tests, development-only evals, and `NOTICE.md` for the adapted MIT sources (clarity, work-humanizer, humanizer) |
 | `plugins/readme-keeper/` | readme-keeper plugin: one skill (`skills/readme-keeper/`), four slash commands, the stdlib `check.py`, a CI workflow template, fixture-based tests, development-only evals, and `NOTICE.md` for the adapted MIT sources |
+| `plugins/evals-kit/` | evals-kit plugin (Apache-2.0, the repo root is MIT): nine skills adapted from `ai-evals-course/evals-skills`, the `depth-scanner` agent, stdlib scripts and a local review server, tests, development-only evals, and `NOTICE.md` and `UPSTREAM.md` for attribution |
 | `docs/` | Design specs (`docs/superpowers/specs/`) and implementation plans (`docs/superpowers/plans/`) for sec-overlay, plainspoken, readme-keeper, and evals-kit. `docs/README.md` lists each one with a summary. |
-| `docs/decisions/` | Architecture decisions, one file each, in the Decision / Context / Alternatives / Reasoning / Trade-offs / Supersedes form. `docs/decisions/INDEX.md` lists them. |
+| `docs/decisions/` | Architecture decisions, one file each, in the Decision / Context / Alternatives / Reasoning / Trade-offs / Supersedes form. `docs/decisions/INDEX.md` lists them. The newest is the evals-kit shared-references decision (`2026-12-29-evals-kit-shared-references.md`). |
 | `docs/templates/plugin/` | New-plugin skeleton copied to `plugins/<name>/` and filled in per the root `CLAUDE.md` "New plugin" checklist |
 | `.pre-commit-config.yaml` | prek hook config: doc-update guard + commit message check |
 | `scripts/hooks/` | Hook scripts that enforce commit governance |
@@ -94,6 +98,7 @@ Each folder below has its own README.md describing what it holds, its naming con
 | `.github/workflows/sec-overlay-tests.yml` | sec-overlay pytest plus an offline detection-regression gate on pull requests |
 | `.github/workflows/plainspoken-tests.yml` | plainspoken pytest (lint script and eval case schema) on pull requests that change `plugins/plainspoken/` |
 | `.github/workflows/readme-keeper-tests.yml` | readme-keeper pytest (checker against fixture repos, eval case schema) on pull requests that change `plugins/readme-keeper/` |
+| `.github/workflows/evals-kit-tests.yml` | evals-kit pytest and `node --test` client tests on pull requests that change `plugins/evals-kit/` |
 | `.gitignore` | Keeps caches, venvs, local secrets, and the vendored semgrep-rules clone out of git |
 | `.coderabbit.yaml` | CodeRabbit pull request review config: path rules, governance pre-merge checks, tool selection |
 | `.cursor/rules/codeguard-1-hardcoded-credentials.mdc` | Always-on Cursor rule: never commit secrets, API keys, or credentials |

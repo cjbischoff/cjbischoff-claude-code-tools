@@ -1,0 +1,50 @@
+# Test gate for the evals-kit plugin.
+#
+# Runs the plugin's pytest suite (scripts, review server, skill structure, eval case schema) and
+# the Node built-in test runner for the review app's client logic. Both run offline. Model evals
+# are manual and do not run here; see plugins/evals-kit/evals/README.md.
+#
+# Third-party actions are avoided per repo policy: uv installs via the official script.
+# Only GitHub-owned actions are used, each SHA-pinned.
+name: evals-kit tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "plugins/evals-kit/**"
+      - ".github/workflows/evals-kit-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-kit-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: plugins/evals-kit
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Run Python test suite
+        run: uv run --with pytest pytest -q
+
+      - name: Run client logic tests
+        run: node --test tests/js/*.test.js

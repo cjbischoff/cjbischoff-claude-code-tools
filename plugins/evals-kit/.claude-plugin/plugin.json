@@ -1,0 +1,7 @@
+{
+  "name": "evals-kit",
+  "description": "Error-analysis-first LLM evals: find failure modes in traces, label them, build and validate code and judge evaluators, audit pipelines, and evaluate RAG. Adapted from the AI Evals course skills.",
+  "version": "0.1.0",
+  "author": { "name": "Christopher Bischoff" },
+  "license": "Apache-2.0"
+}

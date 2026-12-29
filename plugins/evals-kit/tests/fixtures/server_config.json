@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "unit": "record",
+  "id_field": "case_id",
+  "fields": [
+    {"path": "input.query", "label": "Query", "display": "text"},
+    {"path": "output", "label": "Answer", "display": "markdown"},
+    {"path": "input", "label": "Raw input", "display": "json"}
+  ],
+  "labels": ["Pass", "Fail", "Defer"]
+}
