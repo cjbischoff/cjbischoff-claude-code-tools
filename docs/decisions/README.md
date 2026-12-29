@@ -27,3 +27,12 @@ Each file carries these sections, in this order:
 - Never delete a superseded decision file. The chain is the record.
 - Read this folder before you make a decision in the same area.
 - Global Claude Code configuration decisions live in `~/.claude/docs/decisions/`, not here.
+
+## Contents
+
+| File | Purpose |
+|------|---------|
+| `INDEX.md` | One row per decision file, newest first |
+| `2026-08-31-prove-lane-execution.md` | sec-overlay runs target-derived code only in the opt-in `prove` phase |
+| `2026-09-01-sec-overlay-major-version-bump.md` | Deleting the `factcheck` phase makes the defect-repair build a major version bump |
+| `2026-12-29-evals-kit-shared-references.md` | evals-kit skills share one `course-constants.md` and one `evalstats.py` |

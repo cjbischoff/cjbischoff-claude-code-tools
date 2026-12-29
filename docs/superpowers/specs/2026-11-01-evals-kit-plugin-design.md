@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-01
 **Branch:** `feat/add-evals-kit-plugin`
-**Status:** Draft for user review
+**Status:** Approved. The user accepted all section 12 defaults on 2026-12-29.
 **Version:** 0.1.0 (held on the initial branch, repo precedent)
 
 ## 1. Purpose and course workflow
@@ -672,6 +672,10 @@ pytest for Python and `node --test` for client logic (`js/app.test.js`). Tests n
 - Committing or pushing from any skill.
 
 ## 12. Open items for user confirmation
+
+The user accepted every default below on 2026-12-29. Item 11 is logged in
+`docs/decisions/2026-12-29-evals-kit-shared-references.md`. Values marked chosen or untested
+(items 1, 6, and 9) stay unmeasured until the plugin tests run.
 
 | # | Item | Default chosen |
 |---|---|---|
