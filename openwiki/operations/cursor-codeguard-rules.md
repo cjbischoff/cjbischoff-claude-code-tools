@@ -31,10 +31,9 @@ language or glob:
   certificate data encountered (PEM strings, `.pem`/`.crt`/`.cer`/`.der` file reads, certificate
   library calls) against mandatory checks including expiration status.
 
-These three are the highest-priority family: CodeRabbit's `codeguard-reference-audit`
-finishing-touch (see [code review](../governance/code-review.md)) audits changed files under
-both `references/codeguard/` and `.cursor/rules/` together, checking that every rule names a
-concrete replacement for whatever it forbids and that no `rule_id` collides across files.
+These three are the highest-priority family. No automated check audits `references/codeguard/` and
+`.cursor/rules/` together. A reviewer must check that every rule names a concrete replacement
+for whatever it forbids and that no `rule_id` collides across files.
 
 ## Glob-matched rules (`codeguard-0-*`)
 
@@ -78,13 +77,10 @@ to pick a correct remediation shape, and by `citations.py` to stamp advisory Cod
 findings. Those are a different artifact from the `.cursor/rules/` files on this page: the
 `.cursor/rules/` files are Cursor-editor rules applied while a human or agent edits code in
 *this* repository (or a target repository a plugin ships them into); `references/codeguard/`
-is data the sec-overlay harness's own prompts load at investigation/patch time. CodeRabbit's
-`codeguard-reference-audit` check is the one place both are cross-checked together for
-`rule_id` consistency.
+is data the sec-overlay harness's own prompts load at investigation/patch time. No automated check
+cross-checks both for `rule_id` consistency.
 
 ## Related pages
 
 - [sec-overlay references](../plugins/sec-overlay/references.md) — the harness's own
   `codeguard/` checklists and machine-checked crypto policy.
-- [Code review](../governance/code-review.md) — the `codeguard-reference-audit` finishing-touch
-  that inspects both rule sets.

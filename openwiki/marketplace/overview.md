@@ -28,8 +28,7 @@ this repository, that is a single plugin, `sec-overlay` (see
 
 Today the array has exactly one entry, `sec-overlay`, sourced from `./plugins/sec-overlay`.
 Adding a second plugin means adding both a new `plugins/<name>/` directory and a matching
-entry here — CodeRabbit's `**/.claude-plugin/*.json` path instruction (see
-[code review](../governance/code-review.md)) checks that every plugin directory has a
+entry here. `claude plugin validate .` checks that every plugin directory has a
 marketplace entry.
 
 ## Installing from this marketplace
@@ -96,10 +95,9 @@ concrete consequences documented in the root [`CLAUDE.md`](/CLAUDE.md) Conventio
    in this repository's checkout but break the moment the plugin is installed standalone.
 2. **Scripts must not reference paths outside their plugin directory.** The root `CLAUDE.md`
    states this as a hard convention: "Scripts must not reference paths outside their plugin
-   directory." CodeRabbit's `no-paths-outside-plugin` pre-merge check (see
-   [code review](../governance/code-review.md)) enforces this in review: it fails on a
-   parent-relative path that escapes the plugin root, an absolute path under `/Users`, `/home`,
-   or `/tmp`, or a reference to a sibling top-level directory such as `scripts/` or `docs/`.
+   directory." No automated check enforces this rule.
+   Examples of a violation are a parent-relative path that escapes the plugin root, an
+   absolute path under `/Users`, `/home`, or `/tmp`, or a reference to a sibling top-level directory such as `scripts/` or `docs/`.
 
 Put together: everything a plugin needs at runtime — its skill definition, agent prompts,
 Python helpers, and reference data — must live inside `plugins/<name>/`, and every reference

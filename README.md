@@ -100,7 +100,6 @@ Each folder below has its own README.md describing what it holds, its naming con
 | `.github/workflows/readme-keeper-tests.yml` | readme-keeper pytest (checker against fixture repos, eval case schema) on pull requests that change `plugins/readme-keeper/` |
 | `.github/workflows/evals-kit-tests.yml` | evals-kit pytest and `node --test` client tests on pull requests that change `plugins/evals-kit/` |
 | `.gitignore` | Keeps caches, venvs, local secrets, and the vendored semgrep-rules clone out of git |
-| `.coderabbit.yaml` | CodeRabbit pull request review config: path rules, governance pre-merge checks, tool selection |
 | `.cursor/rules/codeguard-1-hardcoded-credentials.mdc` | Always-on Cursor rule: never commit secrets, API keys, or credentials |
 | `.openwikiignore` | Paths OpenWiki must not read during wiki init/update (separate from `.gitignore`) |
 | `openwiki/INSTRUCTIONS.md` | User-authored wiki brief for init and CI `--update`; OpenWiki does not rewrite it |

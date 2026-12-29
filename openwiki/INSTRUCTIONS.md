@@ -61,7 +61,7 @@ incomplete.
    do-not-execute-the-target invariant.
 5. **Repo security automation.** Dependency review, Dependabot, CodeQL
    default setup, secret scanning, SHA-pinned Actions, read-only default
-   workflow token, CodeRabbit config. Describe what each control does;
+   workflow token. Describe what each control does;
    do not copy YAML.
 6. **Cursor CodeGuard rules** under `.cursor/rules/`. Summarize the
    families (banned crypto, no hardcoded credentials, certificate checks).
@@ -72,8 +72,7 @@ incomplete.
 Use directories, not one page per topic area:
 
 - `marketplace/` — manifest, plugin layout, install, validate, versioning.
-- `governance/` — hooks, commit rules, Directory Guide, GitHub ruleset,
-  CodeRabbit.
+- `governance/` — hooks, commit rules, Directory Guide, GitHub ruleset.
 - `plugins/sec-overlay/` — overview, pipeline, agents, helpers, references,
   running an audit, developing the skill.
 - `operations/` — GitHub security features, Actions hardening, OpenWiki

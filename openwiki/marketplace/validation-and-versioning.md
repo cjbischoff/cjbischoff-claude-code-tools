@@ -23,11 +23,7 @@ and the root [`CLAUDE.md`](/CLAUDE.md) Desired outcome states plainly: "Each plu
 `claude plugin validate .` before release." As of this writing the repository's Status section
 records that "plugin and marketplace manifests validate."
 
-CodeRabbit's `**/.claude-plugin/*.json` path instruction (see
-[code review](../governance/code-review.md)) performs a lighter-weight version of the same
-check during PR review — confirming valid JSON, a semver `version`, and a marketplace entry
-for every plugin directory — but `claude plugin validate .` is the authoritative, pre-release
-gate.
+`claude plugin validate .` is the authoritative, pre-release gate.
 
 ## The shipping-file version-bump rule
 
@@ -71,27 +67,12 @@ file without touching `plugin.json`'s `version` will pass both hooks and the Git
 `main` without complaint.
 
 The rule is instead declared as **policy** in the root README's Governance section and root
-`CLAUDE.md`'s Conventions section, and checked only by CodeRabbit's `plugin-version-bump`
-pre-merge check, which runs in `warning` mode (`.coderabbit.yaml`):
-
-> FAIL if a shipping file changed under `plugins/<name>/` and the `version` field in
-> `plugins/<name>/.claude-plugin/plugin.json` is unchanged. FAIL if the version increment does
-> not match the PR's Conventional Commit type... PASS if only `plugins/<name>/CLAUDE.md`
-> changed, which is an operating manual and not a shipping file.
-
-Because CodeRabbit's pre-merge checks are advisory (`request_changes_workflow: false` —
-see [code review](../governance/code-review.md)), the GitHub ruleset requiring a pull request
-is the only *required* gate on `main`; a missed version bump surfaces as a CodeRabbit warning
-comment, not a blocked merge. Treat that warning as a real finding — the root `README.md`
-states explicitly that "Pre-merge checks mirror the governance rules above in `warning` mode,
-so a violation shows up in the review as well as in the hooks" for the *other* governance
-rules, but the version-bump rule specifically has no hook counterpart at all; CodeRabbit is its
-only automated check.
+`CLAUDE.md`'s Conventions section, and no automated check enforces it. The GitHub ruleset requiring a pull request is the
+only *required* gate on `main`. It does not look at versions. A missed version bump is
+not blocked by any hook or check. The author and the reviewer must verify the bump by hand.
 
 ## Related pages
 
 - [Marketplace overview](overview.md) — manifest structure and the plugin-directory boundary.
 - [Commit governance](../governance/hooks-and-commits.md) — what the pre-commit hooks *do*
   enforce mechanically.
-- [Code review](../governance/code-review.md) — the full CodeRabbit configuration, including
-  every pre-merge check in warning mode.

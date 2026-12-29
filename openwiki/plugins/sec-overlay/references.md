@@ -119,9 +119,8 @@ authorization, client-side, file-handling, api/web-services, safe-C-functions), 
 frontmatter (`rule_id`, `description`, `languages`, `always_apply`) plus markdown guidance.
 Loaded by `helpers/…/codeguard.py` for the patch/triage agents' correct remediation shape, and
 by `citations.py` to stamp advisory CodeGuard ids onto findings — these are **advisory
-context, not tool receipts**; they never confirm a finding. Distinct from, but audited
-alongside, the marketplace's own [Cursor CodeGuard rules](../../operations/cursor-codeguard-rules.md)
-by CodeRabbit's `codeguard-reference-audit` check.
+context, not tool receipts**; they never confirm a finding. Distinct from the marketplace's own
+[Cursor CodeGuard rules](../../operations/cursor-codeguard-rules.md).
 
 ## Machine-checked policy and schemas
 
