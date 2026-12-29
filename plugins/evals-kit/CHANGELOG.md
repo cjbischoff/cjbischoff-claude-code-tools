@@ -16,3 +16,7 @@ _Initial release._
 - Add stdlib scripts: `evalstats.py` (split, check, metrics, correct, confidence interval), `tuples.py` (seeded tuple draw), `review_server.py` with `render.py`, `cluster.py`, and the app assets (local review and labeling server), and `watch_annotations.py` (annotation and label watch for the Monitor tool).
 - Add confirmation gates G1 to G4 for pipeline runs, the review server, re-indexing, and paid calls.
 - Add pytest and Node test suites, 30 development-only eval cases with a judging protocol, and a GitHub Actions workflow that runs both suites.
+
+### Fixed
+
+- Serve review app assets from a fixed name-to-path map, so a request name is never joined into a file path.

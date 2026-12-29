@@ -19,7 +19,7 @@ Node is needed only for development and CI. The plugin itself needs Python 3.11 
 | File | Checks |
 |------|--------|
 | `test_evalstats.py` | `evalstats.py`: Rogan-Gladen correction, 15/45/40 split, seeded and stable splits, `assigned_sha256`, TPR and TNR, Wilson intervals, bootstrap CI, exit codes 1 to 5, fresh-test lock, spectrum-bias exclusion, borderline guarantee, and hostile-input time limits |
-| `test_review_server.py` | `review_server.py`: 127.0.0.1 bind, Host, Origin, token, content-type, size, and schema guards, CSP headers, atomic writes, suggestion withholding, labeling POST, asset allowlist, path traversal, idle exit, and `stop` |
+| `test_review_server.py` | `review_server.py` (the inline-script check ignores case): 127.0.0.1 bind, Host, Origin, token, content-type, size, and schema guards, CSP headers, atomic writes, suggestion withholding, labeling POST, asset allowlist, path traversal, idle exit, and `stop` |
 | `test_watch.py` | `watch_annotations.py`: silent first start, `--emit-existing`, events for added, changed, and deleted items, label events, partial-file retry, persisted state, SIGTERM, and stat-count behavior |
 | `test_render.py` | `render.py`: raw HTML and unsafe links become text, only the tag allowlist appears, and a hostile-input time limit |
 | `test_cluster.py` | `cluster.py`: seeded k-means and PCA, sample pick counts, the 2,000-trace fit cap, and the structure-feature weight |

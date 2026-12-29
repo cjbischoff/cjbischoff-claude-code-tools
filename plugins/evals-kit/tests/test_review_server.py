@@ -247,7 +247,7 @@ def test_assets_have_no_unsafe_sinks_or_urls():
         urls = [u for u in re.findall(r"https?://[^\s\"'`)<>]+", text)]
         assert set(urls) <= {"http://www.w3.org/2000/svg"}, f"{name}: {urls}"
     html = (SCRIPTS / "assets" / "index.html").read_text(encoding="utf-8")
-    assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html), "inline script"
+    assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html, re.IGNORECASE), "inline script"
     assert " style=" not in html and "onclick" not in html
 
 

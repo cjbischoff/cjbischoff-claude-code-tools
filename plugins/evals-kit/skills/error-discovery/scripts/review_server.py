@@ -49,6 +49,8 @@ ASSET_TYPES = {  # allowlist: file name -> content type
     "app.css": "text/css; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8",
 }
+# Fixed file name -> path map. A request name is only a key here, never joined into a path.
+ASSET_FILES = {name: ASSETS_DIR / name for name in ASSET_TYPES}
 SECURITY_HEADERS = (
     (
         "Content-Security-Policy",
@@ -788,9 +790,10 @@ class Handler(BaseHTTPRequestHandler):
         app = self.server.app
         if method == "GET" and (path == "/" or path.startswith("/assets/")):
             name = "index.html" if path == "/" else urllib.parse.unquote(path[len("/assets/") :])
-            if name not in ASSET_TYPES:
+            asset = ASSET_FILES.get(name)
+            if asset is None:
                 return self._err(404, "not found")
-            return self._send(200, (ASSETS_DIR / name).read_bytes(), ASSET_TYPES[name])
+            return self._send(200, asset.read_bytes(), ASSET_TYPES[name])
         prefix = "/api/traces/"
         if path.startswith(prefix):
             if method != "GET":

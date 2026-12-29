@@ -8,7 +8,7 @@ Python 3.11+ standard library only. No network, no installs.
 | `cluster.py` | TF-IDF, k-means, and power-iteration PCA. `cluster(records, k, seed, max_cluster)` returns labels, 2-D coordinates, and per-cluster nearest-first indices. `initial_sample(...)` picks the first traces to read. Imported by `review_server.py`. |
 | `watch_annotations.py` | Prints one JSON line per annotation or label change. Run it through the Monitor tool. Usage: `watch_annotations.py --dir DIR [--labels PATH] [--interval 2] [--emit-existing]`. Exit 0 on SIGTERM or SIGINT, 1 when `DIR` is missing, 2 on a usage error. |
 | `review_server.py` | Local review server (`inspect`, `prepare`, `serve`, `stop`, `push`, `counts`, `selftest`). |
-| `assets/` | Static files the server serves. |
+| `assets/` | Static files the server serves. A fixed name-to-path map limits requests to these files. |
 
 ## Conventions
 
