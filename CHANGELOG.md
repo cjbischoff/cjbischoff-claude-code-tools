@@ -242,6 +242,7 @@ This file follows the [Common Changelog](https://common-changelog.org) format:
 
 ### Fixed
 
+- Pin `actions/checkout` and `actions/upload-artifact` to full commit SHAs in `droid-code-walkthrough.yml` and `deep-security-review.yml`, so both workflows start under the repository's SHA-pinning policy.
 - Mark `.planning/` as archived in the README: GSD is no longer used, so its `STATE.md` does not describe current work.
 - Fix stale facts in the root README: plainspoken has six modes and six commands, `.planning/` is on milestone v5.3, and the install section now covers every plugin. The plugins list is a table built from `marketplace.json`, and the long inventory rows point to `docs/README.md` and `docs/decisions/INDEX.md` instead of restating them.
 - Sync the plainspoken description in `marketplace.json` with its `plugin.json`.
