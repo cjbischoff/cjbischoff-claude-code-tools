@@ -40,6 +40,6 @@ Rows are mutually exclusive for each failure mode. An artifact row matches only 
 |---|---|---|
 | 1 | List `evals/`. Read `taxonomy.json`, each `<fm>.split.json`, and each `<fm>.meta.json`. For label counts, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/error-discovery/scripts/review_server.py counts --labels evals/labels/<fm>.jsonl`. Skip this step when `evals/` is absent. | One sentence names the state. |
 | 2 | Match one row. Ask one question when two rows match. Ask which failure mode to work on when failure modes sit in different states. | One skill is chosen. |
-| 3 | Tell the user the skill and the reason in one sentence. Load the skill with the Skill tool. | The skill is loaded, or the user has answered. |
+| 3 | Tell the user the skill and the reason in one or two sentences. Add the missing step when the user asked for a later one. Load the skill with the Skill tool. | The skill is loaded, or the user has answered. |
 
 In a non-interactive run (`claude -p`), no answer arrives. Print the question and stop. Do not guess a row.

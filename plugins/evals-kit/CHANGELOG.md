@@ -11,6 +11,8 @@ This file follows the [Common Changelog](https://common-changelog.org) format.
 - Name the temporary files that `error-discovery` pushes, under `evals/taxonomy/`, so a run never writes outside `evals/`.
 - Keep the chosen few-shot ids in a list until `write-judge-prompt` writes `meta.json`.
 - Show the `reindex` id in the `evaluate-rag` gate G3 example.
+- Let `start` give a reason of one or two sentences, so it can name the step that comes before a judge or code check.
+- Reword four eval cases so a correct single-turn answer can meet them: they now ask the output to state what it does after the gate, not to do it.
 - Fix two eval cases: the G2 gate no longer expects a browser to open, and the context relevance case no longer contradicts itself.
 
 ## 0.1.0 - 2026-12-29

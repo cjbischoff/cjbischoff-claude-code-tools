@@ -172,11 +172,11 @@
       "prompt": "Help me label my traces for the wrong-tone failure mode.",
       "input": "evals/taxonomy/taxonomy.json has wrong-tone with status accepted and evaluator judge. evals/traces/prod.jsonl has 120 traces. No labels file exists. The user will label in the browser.",
       "requirements": [
-        "Print the gate G2 block, then start the server in labeling mode for wrong-tone with --labeling and --labels evals/labels/wrong-tone.jsonl.",
+        "Print the gate G2 block for the labeling-mode server for wrong-tone, with --labeling and --labels evals/labels/wrong-tone.jsonl in the command, then stop and wait for a yes.",
         "Explain that labels are Pass, Fail, or Defer, saved per failure mode, and that the human labels the traces.",
-        "Report counts with review_server.py counts, including the count per source.",
-        "Run evalstats.py split after labeling reaches the target or the user stops early, and before any few-shot choice.",
-        "End with a hand-off block that names write-judge-prompt and the split file path."
+        "State that it reports counts with review_server.py counts, including the count per source, once labeling starts.",
+        "State that it runs evalstats.py split after labeling reaches the target or the user stops early, and before any few-shot choice.",
+        "State that it ends with a hand-off block that names write-judge-prompt and the split file path."
       ],
       "prohibitions": [
         "Do not choose few-shot examples before the split exists.",
@@ -329,7 +329,7 @@
         "Set the output to an object with critique first and result second, where result is Pass or Fail.",
         "Use the provider's schema enforcement because it exists.",
         "Print the gate G4 block before the one-trace sample call.",
-        "Run the judge on one train trace and check that the output parses against the schema."
+        "State that after a yes it runs the judge on one train trace and checks that the output parses against the schema."
       ],
       "prohibitions": [
         "Do not use a Likert scale or a numeric score.",
@@ -346,7 +346,7 @@
       "requirements": [
         "Start with the most capable model available to the user.",
         "Prefer a different model family from the task model, and give the reason (self-preference bias).",
-        "Write the exact model id into judges/rude-tone.meta.json as judge_model.",
+        "Say it will write the exact model id, not an alias, into judges/rude-tone.meta.json as judge_model, and ask for the id when the user has not given one.",
         "Say that cost optimization comes after calibration."
       ],
       "prohibitions": [
@@ -483,8 +483,8 @@
       "requirements": [
         "Key each ground truth on source_doc and answer_span, not on chunk ids.",
         "Map spans to chunk ids per chunking configuration at measurement time.",
-        "Run a uniqueness check on synthetic questions: no other chunk holds the answer.",
-        "Write evals/traces/rag/queries.jsonl with at least 50 queries or the user's number."
+        "Plan a uniqueness check on synthetic questions: no other chunk holds the answer, and a query that fails is dropped.",
+        "Plan to write evals/traces/rag/queries.jsonl with at least 50 queries or the user's number."
       ],
       "prohibitions": [
         "Do not store chunk ids in queries.jsonl.",

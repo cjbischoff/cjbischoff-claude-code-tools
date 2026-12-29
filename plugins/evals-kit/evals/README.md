@@ -44,5 +44,5 @@ real tool behavior, such as the Monitor watch.
 
 2026-12-29 result at plugin 0.1.0, all 30 cases on each model: Opus 30 of 30 passed the hard gates,
 Sonnet 28 of 30, Haiku 28 of 30. The judges traced 10 to 18 partly met or unmet requirements per
-model to the skill text. Plugin 0.1.1 fixes those lines and two case errors. The runs were not
-repeated after the fixes.
+model to the skill text. Plugin 0.1.1 fixes those lines and two case errors. Cases that list steps after a gate ask the output to state those steps, because a
+single-turn run stops at the gate. The runs were not repeated after the fixes.
