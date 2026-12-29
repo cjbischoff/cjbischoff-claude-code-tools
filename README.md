@@ -99,8 +99,6 @@ Each folder below has its own README.md describing what it holds, its naming con
 | `.github/workflows/plainspoken-tests.yml` | plainspoken pytest (lint script and eval case schema) on pull requests that change `plugins/plainspoken/` |
 | `.github/workflows/readme-keeper-tests.yml` | readme-keeper pytest (checker against fixture repos, eval case schema) on pull requests that change `plugins/readme-keeper/` |
 | `.github/workflows/evals-kit-tests.yml` | evals-kit pytest and `node --test` client tests on pull requests that change `plugins/evals-kit/` |
-| `.github/workflows/droid-code-walkthrough.yml` | Factory Droid code walkthrough on non-draft pull requests from this repository |
-| `.github/workflows/deep-security-review.yml` | Weekly and manual Factory Droid security review of the whole repository |
 | `.gitignore` | Keeps caches, venvs, local secrets, and the vendored semgrep-rules clone out of git |
 | `.cursor/rules/codeguard-1-hardcoded-credentials.mdc` | Always-on Cursor rule: never commit secrets, API keys, or credentials |
 | `.openwikiignore` | Paths OpenWiki must not read during wiki init/update (separate from `.gitignore`) |

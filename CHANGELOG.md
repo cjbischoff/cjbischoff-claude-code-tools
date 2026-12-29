@@ -238,12 +238,12 @@ This file follows the [Common Changelog](https://common-changelog.org) format:
 ### Removed
 
 - Remove CodeRabbit: delete `.coderabbit.yaml`, the "Waiting for the CodeRabbit review" section of `CLAUDE.md`, and the wiki page `openwiki/governance/code-review.md`. Pull requests no longer wait for a review comment before merge.
+- Remove the Factory Droid workflows `.github/workflows/droid-code-walkthrough.yml` and `.github/workflows/deep-security-review.yml`. Both need a paid Factory plan and failed on every run.
 - Drop 21 unused CodeGuard Cursor rules so editor context keeps only the always-on hardcoded-credentials rule.
 - Drop `.github/README.md` so GitHub shows the marketplace README on the repository homepage instead of the `.github/` folder guide.
 
 ### Fixed
 
-- Pin `actions/checkout` and `actions/upload-artifact` to full commit SHAs in `droid-code-walkthrough.yml` and `deep-security-review.yml`, so both workflows start under the repository's SHA-pinning policy.
 - Mark `.planning/` as archived in the README: GSD is no longer used, so its `STATE.md` does not describe current work.
 - Fix stale facts in the root README: plainspoken has six modes and six commands, `.planning/` is on milestone v5.3, and the install section now covers every plugin. The plugins list is a table built from `marketplace.json`, and the long inventory rows point to `docs/README.md` and `docs/decisions/INDEX.md` instead of restating them.
 - Sync the plainspoken description in `marketplace.json` with its `plugin.json`.
