@@ -8,8 +8,7 @@ tags: [operations, security-automation, dependency-review, dependabot, codeql, g
 # Repository security automation
 
 This repository layers several GitHub-native and workflow-based controls on top of
-[commit governance](../governance/hooks-and-commits.md) and
-[CodeRabbit review](../governance/code-review.md). This page describes what each control does
+[commit governance](../governance/hooks-and-commits.md). This page describes what each control does
 and why; it does not reproduce the YAML.
 
 ## Dependency review
@@ -84,9 +83,8 @@ This appears in both `dependency-review.yml` and `.github/workflows/openwiki-upd
 [OpenWiki refresh](openwiki-refresh.md)). Pinning to a SHA rather than a mutable tag (`@v7`)
 means a compromised or force-pushed tag on the upstream Action cannot silently change what runs
 in this repository's CI — the only way to update is a new commit that changes the SHA, which
-Dependabot's `github-actions` stream (above) proposes automatically. CodeRabbit's
-`.github/workflows/**` path instruction (see [code review](../governance/code-review.md)) also
-checks this on every PR that touches a workflow file.
+Dependabot's `github-actions` stream (above) proposes automatically. No automated check
+enforces the pin on a new or changed workflow file.
 
 ## The default read-only workflow token
 
@@ -101,11 +99,10 @@ running attacker-controlled code.
 
 ## Related pages
 
-- [Commit governance](../governance/hooks-and-commits.md) and
-  [Code review](../governance/code-review.md) — the non-GitHub-native controls layered on top
-  of these.
+- [Commit governance](../governance/hooks-and-commits.md) — the non-GitHub-native controls
+  layered on top of these.
 - [OpenWiki refresh](openwiki-refresh.md) — the one workflow in this repository that needs
   elevated (write) permissions, and why.
-- [sec-overlay overview](../plugins/sec-overlay/overview.md) — the fixtures CodeQL and
-  CodeRabbit both exclude.
+- [sec-overlay overview](../plugins/sec-overlay/overview.md) — the fixtures CodeQL
+  excludes.
 

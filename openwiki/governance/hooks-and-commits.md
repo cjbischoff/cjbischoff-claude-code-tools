@@ -149,8 +149,6 @@ documentation — GitHub rulesets are a server-side setting, not a checked-in fi
 
 ## Related pages
 
-- [Code review](code-review.md) — CodeRabbit's warning-mode pre-merge checks, which restate
-  several of these same rules for advisory visibility on top of the hooks above.
 - [Validation and versioning](../marketplace/validation-and-versioning.md) — the one governance
   rule (plugin version bump) that has *no* hook counterpart at all.
 - [Developing the skill](../plugins/sec-overlay/developing-the-skill.md) — the full set of

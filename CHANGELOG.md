@@ -237,6 +237,7 @@ This file follows the [Common Changelog](https://common-changelog.org) format:
 
 ### Removed
 
+- Remove CodeRabbit: delete `.coderabbit.yaml`, the "Waiting for the CodeRabbit review" section of `CLAUDE.md`, and the wiki page `openwiki/governance/code-review.md`. Pull requests no longer wait for a review comment before merge.
 - Drop 21 unused CodeGuard Cursor rules so editor context keeps only the always-on hardcoded-credentials rule.
 - Drop `.github/README.md` so GitHub shows the marketplace README on the repository homepage instead of the `.github/` folder guide.
 

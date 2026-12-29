@@ -30,16 +30,6 @@ Every change to a tracked file goes through a branch and a Conventional Commits 
 - Stage explicit paths only; never `git add -A` / `git add .` / `git commit -a`, and never `--no-verify`.
 - New or changed executable logic ships with a test in the same change.
 
-### Waiting for the CodeRabbit review
-
-CodeRabbit reviews every pull request against `main`, but a review takes a few minutes. Merging sooner than that wastes the review; the first three pull requests on this repo merged so fast that CodeRabbit reported `Review failed — the pull request is closed` and produced no findings.
-
-- Open the pull request, then wait for CodeRabbit's walkthrough comment before merging. `gh pr view <n> --comments` shows whether the review landed.
-- CodeRabbit does not gate the merge (`request_changes_workflow: false`), so nothing blocks an early merge except this rule.
-- `abort_on_close: false` lets an in-flight review finish even if the pull request merges first, so a late merge still produces findings — they just arrive after the fact.
-- Automatic incremental reviews pause after 2 reviewed commits to conserve the open-source rate limit. Comment `@coderabbitai review` to request another pass, or `@coderabbitai rate limit` to check remaining capacity.
-- Pre-merge checks run in `warning` mode and restate this repo's governance (README and CHANGELOG updated, plugin version bumped, folder README updated, no paths outside a plugin). Treat a warning as a real finding: it means a hook would have caught the same thing.
-
 ## New plugin
 
 To add a plugin:
@@ -54,7 +44,7 @@ To add a plugin:
 
 1. Bump `plugin.json`'s semver by the commit's Conventional Commit type (see Governance).
 2. Add an entry to the plugin's `CHANGELOG.md`.
-3. Branch, open a pull request, wait for CodeRabbit's walkthrough comment, then merge on approval.
+3. Branch, open a pull request, then merge on approval.
 4. Users only receive updates when a version bump ships — no bump, no update.
 
 ## Routing rule

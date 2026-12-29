@@ -102,7 +102,6 @@ Each folder below has its own README.md describing what it holds, its naming con
 | `.github/workflows/droid-code-walkthrough.yml` | Factory Droid code walkthrough on non-draft pull requests from this repository |
 | `.github/workflows/deep-security-review.yml` | Weekly and manual Factory Droid security review of the whole repository |
 | `.gitignore` | Keeps caches, venvs, local secrets, and the vendored semgrep-rules clone out of git |
-| `.coderabbit.yaml` | CodeRabbit pull request review config: path rules, governance pre-merge checks, tool selection |
 | `.cursor/rules/codeguard-1-hardcoded-credentials.mdc` | Always-on Cursor rule: never commit secrets, API keys, or credentials |
 | `.openwikiignore` | Paths OpenWiki must not read during wiki init/update (separate from `.gitignore`) |
 | `openwiki/INSTRUCTIONS.md` | User-authored wiki brief for init and CI `--update`; OpenWiki does not rewrite it |
