@@ -24,7 +24,7 @@ Does the output address the user's question? An answer can be faithful to the co
 
 ## Context relevance
 
-Context relevance is the share of the retrieved chunks in the final context that a human labels relevant to the query. It needs a human label for each (query, chunk) pair. No skill in this plugin builds a chunk-level labeling app, so use it only on a small hand-labeled sample, as a diagnostic during error analysis. When no such labels exist, leave the column out of the table below and use Recall@k from the retrieval dataset as the retrieval signal.
+Context relevance is the share of the retrieved chunks in the final context that a human labels relevant to the query. It needs a human label for each (query, chunk) pair. No skill in this plugin builds a chunk-level labeling app, so use it only on a small hand-labeled sample, as a diagnostic during error analysis. Always state this definition. When no such labels exist, leave the column out of the table below and use Recall@k from the retrieval dataset as the retrieval signal.
 
 ## Diagnose failures by pattern
 

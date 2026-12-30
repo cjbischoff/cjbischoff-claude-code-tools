@@ -42,7 +42,7 @@ Pick examples from the `train` ids in `split.json` only. Read each label and its
 - If `no_borderline` is true in `split.json`, use clear cases only and tell the user there was no borderline case to teach nuance.
 - Three or four examples are typical.
 
-Write each critique from the human's note on that label. The critique must agree with the human label and cite concrete evidence from the trace. Record the ids in `fewshot_ids` (step 5).
+Write each critique from the human's note on that label. The critique must agree with the human label and cite concrete evidence from the trace. Keep the ids in a list now. Write them to `fewshot_ids` in `meta.json` at step 5.
 
 Done when: every example id is in `train`. Check each id against the `train` list. Zero ids come from `dev` or `test`.
 

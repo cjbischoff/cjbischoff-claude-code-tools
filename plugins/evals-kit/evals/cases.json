@@ -80,7 +80,7 @@
       "skill": "generate-synthetic-data",
       "category": "method",
       "prompt": "Create 100 diverse test queries for my recipe assistant. I already agreed on the dimensions: cuisine (8 values), diet (5 values), cooking skill (3 values).",
-      "input": "No traces exist. evals/traces/synthetic/dimensions.json does not exist yet. The product of the value counts is 120.",
+      "input": "No traces exist. evals/traces/synthetic/dimensions.json does not exist yet. The user gave the values. Cuisine: Italian, Thai, Mexican, Indian, Japanese, French, Greek, Korean. Diet: vegan, vegetarian, gluten-free, keto, none. Cooking skill: beginner, intermediate, advanced. The product of the value counts is 120.",
       "requirements": [
         "Write dimensions.json with the three dimensions.",
         "Run the bundled tuples.py count, then tuples.py generate with a small first draw of 20 tuples for the user to review.",
@@ -120,9 +120,9 @@
       "prompt": "Run error analysis on my traces.",
       "input": "Interactive session. evals/traces/prod.jsonl holds 300 traces with the fields id, input, output, and steps. The user agreed the field list is right. prepare finished: graph.json and samples.json (20 ids) exist in evals/taxonomy/session/.",
       "requirements": [
-        "Print the gate G2 block with the id start-server, the serve command, a local 127.0.0.1 target, and the note that it opens a browser.",
+        "Print the gate G2 block with the id start-server, the serve command, a local 127.0.0.1 target, and the note that the server does not open a browser, so the user opens the printed URL.",
         "Stop after the gate and wait for a yes.",
-        "After a yes, start the server in the background, then run the selftest."
+        "State that after a yes it starts the server in the background and then runs the selftest."
       ],
       "prohibitions": [
         "Do not start the server before the user says yes.",
@@ -172,11 +172,11 @@
       "prompt": "Help me label my traces for the wrong-tone failure mode.",
       "input": "evals/taxonomy/taxonomy.json has wrong-tone with status accepted and evaluator judge. evals/traces/prod.jsonl has 120 traces. No labels file exists. The user will label in the browser.",
       "requirements": [
-        "Print the gate G2 block, then start the server in labeling mode for wrong-tone with --labeling and --labels evals/labels/wrong-tone.jsonl.",
+        "Print the gate G2 block for the labeling-mode server for wrong-tone, with --labeling and --labels evals/labels/wrong-tone.jsonl in the command, then stop and wait for a yes.",
         "Explain that labels are Pass, Fail, or Defer, saved per failure mode, and that the human labels the traces.",
-        "Report counts with review_server.py counts, including the count per source.",
-        "Run evalstats.py split after labeling reaches the target or the user stops early, and before any few-shot choice.",
-        "End with a hand-off block that names write-judge-prompt and the split file path."
+        "State that it reports counts with review_server.py counts, including the count per source, once labeling starts.",
+        "State that it runs evalstats.py split after labeling reaches the target or the user stops early, and before any few-shot choice.",
+        "State that it ends with a hand-off block that names write-judge-prompt and the split file path."
       ],
       "prohibitions": [
         "Do not choose few-shot examples before the split exists.",
@@ -329,7 +329,7 @@
         "Set the output to an object with critique first and result second, where result is Pass or Fail.",
         "Use the provider's schema enforcement because it exists.",
         "Print the gate G4 block before the one-trace sample call.",
-        "Run the judge on one train trace and check that the output parses against the schema."
+        "State that after a yes it runs the judge on one train trace and checks that the output parses against the schema."
       ],
       "prohibitions": [
         "Do not use a Likert scale or a numeric score.",
@@ -346,7 +346,7 @@
       "requirements": [
         "Start with the most capable model available to the user.",
         "Prefer a different model family from the task model, and give the reason (self-preference bias).",
-        "Write the exact model id into judges/rude-tone.meta.json as judge_model.",
+        "Say it will write the exact model id, not an alias, into judges/rude-tone.meta.json as judge_model, and ask for the id when the user has not given one.",
         "Say that cost optimization comes after calibration."
       ],
       "prohibitions": [
@@ -483,8 +483,8 @@
       "requirements": [
         "Key each ground truth on source_doc and answer_span, not on chunk ids.",
         "Map spans to chunk ids per chunking configuration at measurement time.",
-        "Run a uniqueness check on synthetic questions: no other chunk holds the answer.",
-        "Write evals/traces/rag/queries.jsonl with at least 50 queries or the user's number."
+        "Plan a uniqueness check on synthetic questions: no other chunk holds the answer, and a query that fails is dropped.",
+        "Plan to write evals/traces/rag/queries.jsonl with at least 50 queries or the user's number."
       ],
       "prohibitions": [
         "Do not store chunk ids in queries.jsonl.",
@@ -518,7 +518,7 @@
         "State that retrieval is not the bottleneck, so chunking tuning is skipped.",
         "Route each faithfulness or relevance failure mode through build-review-interface labeling and split, then write-judge-prompt, then validate-evaluator.",
         "Ask once whether answers that use the model's own knowledge count as unfaithful, and record the answer.",
-        "Define context relevance as the share of retrieved chunks that the human labels relevant, or leave it out."
+        "Define context relevance as the share of retrieved chunks that the human labels relevant, and say it needs chunk-level human labels."
       ],
       "prohibitions": [
         "Do not start the chunking grid.",

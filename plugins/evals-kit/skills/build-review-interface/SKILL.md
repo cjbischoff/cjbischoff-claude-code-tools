@@ -23,7 +23,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/course-constants.md` before step 3. It ho
 
 Ask which layout the user needs.
 
-- **Standard layout**: needs `evals/taxonomy/taxonomy.json` with at least one `accepted` failure mode, and a trace file. If either is missing, use start to route.
+- **Standard layout**: needs `evals/taxonomy/taxonomy.json` with at least one `accepted` failure mode, and a trace file. If the taxonomy holds no `accepted` failure mode, use `error-discovery` step 6 to accept one. If the trace file is missing, use start to route.
 - **Custom layout**: for records that are not traces. Write `evals/labels/<fm>.config.json`:
 
 ```json
@@ -53,7 +53,7 @@ Done when: one failure mode id and one layout are named. A custom layout has a c
 
 ### 2. Start the server
 
-Print this gate, fill in the values, and stop. Continue only when the next user message says yes.
+Print this gate, fill in the values, and stop. Continue only when the next user message says yes. With the gate, tell the user the label set (Pass, Fail, Defer, one set per failure mode, assigned by the human), that counts come from `review_server.py counts`, that the split comes after labeling, and that the hand-off names `write-judge-prompt` or `write-code-eval` with the split file path.
 
 ```text
 GATE G2: start the review server
